@@ -884,7 +884,8 @@ const Game = {
 
   // Placing only opens once every player in the round has chosen an item.
   everyonePicked() {
-    return this.players.filter((player) => player.status !== "out").every((player) => this.picks[player.id] !== undefined);
+      return this.players.every((player) => player.status === "out" || this.picks[player.id] !== undefined || player.trapCount >= this.trapsPerRound);
+      // someone who ran out the picking clock has lost their turn: nobody waits for them
   },
 
   confirmPlacement() {

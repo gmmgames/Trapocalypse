@@ -637,7 +637,8 @@ function canPick(room, player, slot) {
 
 // Has every player still in the round chosen an item?
 function everyoneHasPicked(room) {
-  return [...room.players.values()].filter((item) => item.status !== "out").every((item) => item.pick);
+  return [...room.players.values()].every((item) => item.status === "out" || item.pick || item.trapCount >= TRAPS_PER_ROUND);
+  // a player who ran out the picking clock has lost their turn: nobody waits for them
 }
 
 // Choosing is over: a fresh clock to put the item down.
