@@ -831,6 +831,18 @@ const Level = {
   },
   // How high a fan's updraft reaches: 4 tiles, and two more for every Generator feeding it.
   fanReach(fan) { return FAN_LIFT * (1 + 0.5 * this.powerOf(fan)); },
+    // Which way a fan blows and the box its draft fills. 0 = up, 1 = right, 2 = down, 3 = left.
+  fanDraft(fan) {
+    const reach = this.fanReach(fan), rot = (fan.rot || 0) % 4;
+    const dir = [[0, -1], [1, 0], [0, 1], [-1, 0]][rot];
+    const zone = [
+      { x: fan.x + 2, y: fan.y - reach, w: fan.w - 4, h: reach },
+      { x: fan.x + fan.w, y: fan.y + 2, w: reach, h: fan.h - 4 },
+      { x: fan.x + 2, y: fan.y + fan.h, w: fan.w - 4, h: reach },
+      { x: fan.x - reach, y: fan.y + 2, w: reach, h: fan.h - 4 },
+    ][rot];
+    return { dx: dir[0], dy: dir[1], zone };
+  },
   // Every moving platform, course-built or player-placed, as a box the physics can use.
   movingSolids() {
     return this.movers.concat(this.hazards.filter((hazard) => hazard.kind === "mover" && hazard._box).map((hazard) => hazard._box));
@@ -1570,6 +1582,7 @@ const Level = {
     // course's sky (dark on a bright sky, light on a dark one), with arrowheads at the top.
     const reach = this.fanReach(f);
     ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(((f.rot || 0) * Math.PI) / 2); ctx.translate(-cx, -cy);   // turn the arrows to match
     ctx.strokeStyle = this.inkFor(t.bg);
     ctx.lineWidth = 2.5;
     ctx.lineCap = "round";

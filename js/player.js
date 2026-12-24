@@ -209,12 +209,17 @@ const Player = {
       if (fan.kind !== "fan") continue;
       // Every Generator feeding the fan (up to three) makes the draft reach two tiles higher and
       // blow harder. While the Generators are resting the fan is back to its plain self.
-      const power = Level.powerOf(fan), reach = Level.fanReach(fan);
-      const draft = { x: fan.x + 2, y: fan.y - reach, w: fan.w - 4, h: reach };
-      if (Physics.overlaps(this, draft)) {
-        this.vy -= (3600 + 1200 * power) * dt;
-        const fastest = -(330 + 100 * power);
-        if (this.vy < fastest) this.vy = fastest;
+      const power = Level.powerOf(fan), { dx, dy, zone } = Level.fanDraft(fan);
+      if (Physics.overlaps(this, zone)) {
+        if (dy < 0) {            // blowing up (exactly as before)
+          this.vy -= (3600 + 1200 * power) * dt;
+          const fastest = -(330 + 100 * power);
+          if (this.vy < fastest) this.vy = fastest;
+        } else if (dy > 0) {     // blowing down: shoves you toward the floor (the usual fall cap still applies)
+          this.vy += (3600 + 1200 * power) * dt;
+        } else {                 // blowing sideways: carries you along, the way a belt does
+          this.vx += dx * (170 + 50 * power);
+        }
       }
     }
     const movers = Level.movingSolids();

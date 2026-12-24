@@ -718,11 +718,12 @@ const Game = {
       // instead of dropping. A Generator feeding the fan makes it reach higher and blow harder.
       for (const fan of Level.hazards) {
         if (fan.kind !== "fan") continue;
-        const reach = Level.fanReach(fan), power = Level.powerOf(fan);
-        if (ball.x < fan.x + 2 || ball.x > fan.x + fan.w - 2 || ball.y > fan.y || ball.y < fan.y - reach) continue;
-        ball.vy -= (3600 + 1200 * power) * dt;
-        const fastest = -(330 + 100 * power);
-        if (ball.vy < fastest) ball.vy = fastest;
+        const power = Level.powerOf(fan), { dx, dy, zone } = Level.fanDraft(fan);
+        if (!inside(ball, zone)) continue;
+        const push = (3600 + 1200 * power) * dt, fastest = 330 + 100 * power;
+        if (dy < 0) ball.vy = Math.max(ball.vy - push, -fastest);
+        else if (dy > 0) ball.vy += push;
+        else ball.vx = dx > 0 ? Math.min(ball.vx + push, fastest) : Math.max(ball.vx - push, -fastest);
       }
       // Springs fling the ball back up; mirrors bounce it off whichever face it hit.
       const spring = Level.hazards.find((h) => h.kind === "spring" && inside(ball, h) && !Level.springCooling(h));
