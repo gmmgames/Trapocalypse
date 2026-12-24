@@ -156,6 +156,47 @@ const Editor = {
     select.replaceChildren(...[["", "Load…"], ...this.saved().map((c) => [c.name, c.name])].map(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; }));
   },
 
+  // ---- moving a course to another device: a plain .json file ----
+  exportFile() {
+    const problem = this.validate(this.level);
+    if (problem) { this.note(problem); return; }
+    const data = { game: "trapocalypse-course", version: 1, course: this.level };
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+    link.download = `${this.level.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "course"}.trapocalypse.json`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    this.note(`Exported "${this.level.name}". On another device, press Import and pick the file.`);
+  },
+  importFile(file) {
+    if (!file) return;
+    if (file.size > 400000) { this.note("That file is too big to be a course."); return; }
+    const reader = new FileReader();
+    reader.onerror = () => this.note("Could not read that file.");
+    reader.onload = () => {
+      let course = null;
+      try {
+        const data = JSON.parse(String(reader.result)), raw = data && data.game === "trapocalypse-course" ? data.course : null;
+        if (raw) {
+          const rect = (r) => ({ x: Number(r.x), y: Number(r.y), w: Number(r.w), h: Number(r.h) });
+          course = {
+            name: String(raw.name).slice(0, 24), theme: String(raw.theme), cols: Number(raw.cols), rows: Number(raw.rows),
+            solids: raw.solids.map(rect), hazards: raw.hazards.map(rect),
+            movers: raw.movers.map((m) => ({ ...rect(m), dx: Number(m.dx), dy: Number(m.dy), period: Number(m.period) })),
+            start: { x: Number(raw.start.x), y: Number(raw.start.y) }, flag: rect(raw.flag),
+          };
+        }
+      } catch (error) { course = null; }
+      if (!course) { this.note("That doesn't look like a Trapocalypse course file."); return; }
+      const problem = this.validate(course);
+      if (problem) { this.note(`Can't use that course: ${problem}`); return; }
+      this.level = course;
+      this.syncForm(); this.apply();
+      this.note(`Imported "${course.name}". Press Save to keep it on this device.`);
+    };
+    reader.readAsText(file);
+  },
+  
   // What makes a course acceptable (the server checks the same things).
   validate(level) {
     if (!level || typeof level.name !== "string" || !level.name.trim()) return "Give the course a name.";
@@ -212,6 +253,9 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("menu-editor").addEventListener("click", () => Editor.show());
   document.getElementById("editor-close").addEventListener("click", () => Editor.close());
   document.getElementById("editor-save").addEventListener("click", () => Editor.save());
+    document.getElementById("editor-export").addEventListener("click", () => Editor.exportFile());
+  document.getElementById("editor-import").addEventListener("click", () => document.getElementById("editor-file").click());
+  document.getElementById("editor-file").addEventListener("change", (event) => { Editor.importFile(event.target.files[0]); event.target.value = ""; });
   document.getElementById("editor-test").addEventListener("click", () => Editor.test());
   document.getElementById("editor-stop").addEventListener("click", () => Editor.stopTest());
   document.getElementById("editor-clear").addEventListener("click", () => Editor.clear());
