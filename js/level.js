@@ -82,7 +82,7 @@ function makeScenery(themeName) {
     for (let i = 0; i < 6; i++) items.push({ kind: "lollipop", x: 20 + Math.random() * (LEVEL_W - 40), h: 40 + Math.random() * 60, hue: Math.random() * 360 });
   } else {
     items.push({ kind: "hills", layer: 0, seed: Math.random() * 100 }, { kind: "hills", layer: 1, seed: Math.random() * 100 });
-    const prop = { meadow: "tree", rust: "cactus", frost: "crystal", grotto: "crystal", neon: "tower", dusk: "tower", ash: "stump" }[themeName] || "stump";
+    const prop = { meadow: "tree", rust: "cactus", frost: "crystal", grotto: "crystal", neon: "tower", dusk: "tower", ash: "stump", christmas: "tree", newyear: "tower"}[themeName] || "stump";
     for (let i = 0; i < 6; i++) items.push({ kind: prop, x: 20 + Math.random() * (LEVEL_W - 40), h: 30 + Math.random() * 60 });
   }
   return items;
@@ -105,6 +105,8 @@ const THEMES = {
   dune:   { bg: "#f0c27a", grid: "rgba(120,60,0,0.05)",    solid: "#8a5a2b", solidTop: "#ffd9a0", spike: "#4a2c10", spikeBase: "#8a5a2b", pole: "#4a2c10", dust: "rgba(255,220,170,0.8)" },
   aurora: { bg: "#050a18", grid: "rgba(120,255,220,0.05)", solid: "#132437", solidTop: "#7cf5d0", spike: "#ff7ad9", spikeBase: "#ffd0f0", pole: "#eafff8", dust: "rgba(140,255,230,0.6)" },
   candy:  { bg: "#ffd6ec", grid: "rgba(160,60,120,0.06)",   solid: "#ff8fb0", solidTop: "#ffffff", spike: "#7b3fe4", spikeBase: "#d9b8ff", pole: "#7b3fe4", dust: "rgba(255,255,255,0.8)" },
+  christmas: { bg: "#0b2a1e", grid: "rgba(255,255,255,0.05)", solid: "#7a1f2b", solidTop: "#f5fff7", spike: "#ff4d4d", spikeBase: "#ffffff", pole: "#ffd23c", dust: "rgba(255,255,255,0.8)" },
+  newyear:   { bg: "#0a0620", grid: "rgba(255,215,0,0.05)",  solid: "#2a1450", solidTop: "#ffd700", spike: "#d8dde8", spikeBase: "#ffffff", pole: "#ffd700", dust: "rgba(255,215,0,0.7)" },
 };
 
 // A placed Mover block slides this far to the right and back, taking this long per round trip.
@@ -727,6 +729,60 @@ const LEVELS = [
     movers: [{ ...tileRect(7, 22, 3, 1), dx: 60, dy: 0, period: 3 }],
     start: { x: 1 * TILE, y: 25 * TILE - 26 },
     flag: tileRect(46, 6, 1, 2),
+  },
+  {
+    name: "Candy Cane Lane",
+    theme: THEMES.christmas,
+    solids: [
+      tileRect(0, 16, 7, 2), tileRect(9, 15, 3, 1), tileRect(14, 13, 3, 1),
+      tileRect(19, 15, 4, 1), tileRect(25, 13, 3, 1), tileRect(29, 11, 3, 1),
+    ],
+    hazards: [
+      tileRect(4, 15, 1, 1), tileRect(21, 14, 1, 1),
+    ],
+    start: { x: 2 * TILE, y: 16 * TILE - 26 },
+    flag: tileRect(30, 9, 1, 2),
+  },
+  {
+    name: "Snowman Hop",
+    theme: THEMES.christmas,
+    solids: [
+      tileRect(0, 16, 32, 2),
+      tileRect(5, 15, 3, 1), tileRect(6, 14, 1, 1),                                  // snowman 1
+      tileRect(14, 15, 4, 1), tileRect(15, 14, 2, 1), tileRect(15, 13, 2, 1),        // snowman 2
+      tileRect(23, 15, 5, 1), tileRect(24, 14, 3, 1), tileRect(25, 13, 1, 1),        // snowman 3
+    ],
+    hazards: [
+      tileRect(9, 15, 2, 1), tileRect(19, 15, 3, 1), tileRect(28, 15, 1, 1),
+    ],
+    start: { x: 1 * TILE, y: 16 * TILE - 26 },
+    flag: tileRect(30, 14, 1, 2),
+  },
+  {
+    name: "Fireworks Finale",
+    theme: THEMES.newyear,
+    solids: [
+      tileRect(0, 16, 6, 2), tileRect(8, 15, 4, 1), tileRect(14, 13, 3, 1),
+      tileRect(19, 11, 4, 1), tileRect(24, 9, 3, 1), tileRect(28, 7, 4, 1),
+    ],
+    hazards: [
+      tileRect(10, 14, 1, 1), tileRect(21, 10, 1, 1),
+    ],
+    start: { x: 1 * TILE, y: 16 * TILE - 26 },
+    flag: tileRect(30, 5, 1, 2),
+  },
+  {
+    name: "Confetti Drop",
+    theme: THEMES.newyear,
+    solids: [
+      tileRect(0, 3, 6, 1), tileRect(8, 5, 4, 1), tileRect(14, 7, 3, 1),
+      tileRect(19, 9, 4, 1), tileRect(24, 11, 3, 1), tileRect(28, 13, 4, 1),
+    ],
+    hazards: [
+      tileRect(10, 4, 1, 1), tileRect(21, 8, 1, 1),
+    ],
+    start: { x: 1 * TILE, y: 3 * TILE - 26 },
+    flag: tileRect(30, 11, 1, 2),
   },
 ];
 
