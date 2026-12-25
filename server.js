@@ -586,7 +586,7 @@ const PICKUP_KINDS = ["portal", "heart", "bat", "buckler", "boots", "feather", "
 const GO_COUNTDOWN = 3;            // seconds between the last placement and the run
 // Random round events (the effects themselves live in the browser). Each has a weight, so the
 // blackout, which is by far the most disruptive, turns up only rarely next to the others.
-const EVENT_WEIGHTS = { lowgravity: 1, iceage: 1, haste: 1, quake: 1, blackout: 0.12 };
+const EVENT_WEIGHTS = { lowgravity: 1, iceage: 1, haste: 1, quake: 1, snowfall: 1, blackout: 0.12 };
 const EVENTS = Object.keys(EVENT_WEIGHTS);
 const EVENT_CHANCE = 0.05;         // chance a normal round gets one (about one round in twenty)
 function pickEvent() {

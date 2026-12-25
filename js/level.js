@@ -105,8 +105,8 @@ const THEMES = {
   dune:   { bg: "#f0c27a", grid: "rgba(120,60,0,0.05)",    solid: "#8a5a2b", solidTop: "#ffd9a0", spike: "#4a2c10", spikeBase: "#8a5a2b", pole: "#4a2c10", dust: "rgba(255,220,170,0.8)" },
   aurora: { bg: "#050a18", grid: "rgba(120,255,220,0.05)", solid: "#132437", solidTop: "#7cf5d0", spike: "#ff7ad9", spikeBase: "#ffd0f0", pole: "#eafff8", dust: "rgba(140,255,230,0.6)" },
   candy:  { bg: "#ffd6ec", grid: "rgba(160,60,120,0.06)",   solid: "#ff8fb0", solidTop: "#ffffff", spike: "#7b3fe4", spikeBase: "#d9b8ff", pole: "#7b3fe4", dust: "rgba(255,255,255,0.8)" },
-  christmas: { bg: "#0b2a1e", grid: "rgba(255,255,255,0.05)", solid: "#7a1f2b", solidTop: "#f5fff7", spike: "#ff4d4d", spikeBase: "#ffffff", pole: "#ffd23c", dust: "rgba(255,255,255,0.8)" },
-  newyear:   { bg: "#0a0620", grid: "rgba(255,215,0,0.05)",  solid: "#2a1450", solidTop: "#ffd700", spike: "#d8dde8", spikeBase: "#ffffff", pole: "#ffd700", dust: "rgba(255,215,0,0.7)" },
+  christmas: { bg: "#0b2a1e", grid: "rgba(255,255,255,0.05)", solid: "#7a1f2b", solidTop: "#f5fff7", spike: "#ff4d4d", spikeBase: "#ffffff", pole: "#ffd23c", dust: "rgba(255,255,255,0.8)", deco: "christmas" },
+  newyear:   { bg: "#0a0620", grid: "rgba(255,215,0,0.05)",  solid: "#2a1450", solidTop: "#ffd700", spike: "#d8dde8", spikeBase: "#ffffff", pole: "#ffd700", dust: "rgba(255,215,0,0.7)", deco: "newyear" },
 };
 
 // A placed Mover block slides this far to the right and back, taking this long per round trip.
@@ -787,6 +787,129 @@ const LEVELS = [
 ];
 
 const Level = {
+    // ---- seasonal backdrops: drawn behind everything. No collision, no effect on play. ----
+  // A steady pseudo-random number from 0 to 1 for any pair of numbers (the same answer on every screen).
+  rand01(a, b) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); },
+
+  // Where snowmen and trees stand: on top of wide blocks with clear air above. Each choice comes from the
+  // block's own position, so it stays put on every screen and when other blocks change.
+  decorations() {
+    if (this._decoFor === this.solids) return this._deco;
+    const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const items = [];
+    for (const s of this.solids) {
+      if (s.w < TILE * 3) continue;
+      for (let px = s.x + 40; px <= s.x + s.w - 40; px += 120) {
+        const roll = this.rand01(px, s.y);
+        if (roll > 0.7) continue;
+        const x = px + (this.rand01(s.y, px) - 0.5) * 60, y = s.y;
+        if (this.solids.some((o) => o !== s && hit({ x: x - 14, y: y - 62, w: 28, h: 62 }, o))) continue;   // something above
+        if (this.start && Math.abs(x - this.start.x) < 50 && Math.abs(y - (this.start.y + 26)) < 20) continue;   // keep the start clear
+        if (this.flag && Math.abs(x - (this.flag.x + this.flag.w / 2)) < 50 && Math.abs(y - (this.flag.y + this.flag.h)) < 20) continue;   // and the flag
+        items.push({ kind: roll < 0.3 ? "snowman" : "tree", x, y, seed: roll });
+      }
+    }
+    this._decoFor = this.solids; this._deco = items;
+    return items;
+  },
+  drawBackdrop(ctx, t) {
+    const now = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+    ctx.save();
+    if (t.deco === "christmas") this.drawChristmasBackdrop(ctx, now);
+    else if (t.deco === "newyear") this.drawNewYearBackdrop(ctx, now);
+    ctx.restore();
+  },
+  drawChristmasBackdrop(ctx, now) {
+    // A string of twinkling lights along the top.
+    const colors = ["#ff4d4d", "#ffd23c", "#4df07a", "#4db8ff"];
+    for (let i = 0; i < Math.floor(this.w / 28); i++) {
+      const on = (Math.sin(now * 2.2 + i * 1.7) + 1) / 2;
+      ctx.globalAlpha = 0.25 + 0.4 * on;
+      ctx.fillStyle = colors[i % 4];
+      ctx.beginPath(); ctx.arc(14 + i * 28, 8 + (i % 2) * 5, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // Snowmen and trees on the platforms.
+    ctx.globalAlpha = 0.55;
+    for (const d of this.decorations()) {
+      if (d.kind === "snowman") this.drawSnowman(ctx, d.x, d.y);
+      else this.drawTree(ctx, d.x, d.y, now, d.seed);
+    }
+    // Snow drifting down.
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 70; i++) {
+      const size = 1 + this.rand01(i, 3) * 1.8;
+      const x = (this.rand01(i, 1) * this.w + Math.sin(now * 0.8 + i) * 10 + this.w) % this.w;
+      const y = (this.rand01(i, 4) * this.h + now * (18 + this.rand01(i, 2) * 30)) % this.h;
+      ctx.globalAlpha = 0.3 + 0.3 * this.rand01(i, 5);
+      ctx.fillRect(x, y, size, size);
+    }
+  },
+  drawSnowman(ctx, x, y) {
+    ctx.fillStyle = "#e9f4ff";
+    ctx.beginPath(); ctx.arc(x, y - 11, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - 29, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - 43, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#222222";
+    ctx.fillRect(x - 3, y - 45, 1.6, 1.6); ctx.fillRect(x + 1.5, y - 45, 1.6, 1.6);   // eyes
+    ctx.fillRect(x - 4, y - 51, 8, 4); ctx.fillRect(x - 6, y - 48, 12, 2);            // top hat
+    ctx.fillStyle = "#ff8c1a";
+    ctx.beginPath(); ctx.moveTo(x, y - 43); ctx.lineTo(x + 8, y - 41); ctx.lineTo(x, y - 40); ctx.fill();   // carrot nose
+    ctx.fillStyle = "#d63a3a"; ctx.fillRect(x - 7, y - 38, 14, 3);                    // scarf
+  },
+  drawTree(ctx, x, y, now, seed) {
+    ctx.fillStyle = "#5a3a22"; ctx.fillRect(x - 2, y - 8, 4, 8);
+    ctx.fillStyle = "#1f7a3a";
+    for (let k = 0; k < 3; k++) {
+      const top = y - 14 - k * 14, half = 16 - k * 3;
+      ctx.beginPath(); ctx.moveTo(x, top - 14); ctx.lineTo(x + half, top + 4); ctx.lineTo(x - half, top + 4); ctx.closePath(); ctx.fill();
+    }
+    const lights = [[-8, -20], [7, -26], [-5, -34], [6, -40], [0, -48]];
+    lights.forEach(([dx, dy], i) => {
+      ctx.fillStyle = ["#ff4d4d", "#ffd23c", "#4db8ff"][i % 3];
+      ctx.globalAlpha = 0.3 + 0.35 * ((Math.sin(now * 2.5 + i * 2 + seed * 9) + 1) / 2);
+      ctx.beginPath(); ctx.arc(x + dx, y + dy, 2, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 0.55; ctx.fillStyle = "#ffd23c";
+    ctx.beginPath(); ctx.arc(x, y - 56, 3, 0, Math.PI * 2); ctx.fill();   // star on top
+  },
+  drawNewYearBackdrop(ctx, now) {
+    // Twinkling stars.
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 40; i++) {
+      ctx.globalAlpha = 0.12 + 0.4 * ((Math.sin(now * 1.5 + i * 2) + 1) / 2);
+      ctx.fillRect(this.rand01(i, 11) * this.w, this.rand01(i, 12) * this.h * 0.7, 1.5, 1.5);
+    }
+    // Fireworks: four launch spots, each going off again every few seconds.
+    const colors = ["#ffd23c", "#ff5ca8", "#4df0ff", "#9d6bff", "#5cf05a", "#ff8c1a"];
+    const RISE = 0.7, BURST = 1.5;
+    ctx.lineWidth = 2;
+    for (let slot = 0; slot < 4; slot++) {
+      const period = 3.4 + slot * 0.7, phase = now / period + slot * 0.37;
+      const round = Math.floor(phase), age = (phase - round) * period;   // seconds since it launched
+      const key = round + slot * 50;
+      const bx = (0.12 + 0.76 * this.rand01(key, 21)) * this.w, by = (0.12 + 0.35 * this.rand01(key, 22)) * this.h;
+      if (age < RISE) {   // the rocket climbs
+        const p = age / RISE, startY = this.h * 0.8;
+        ctx.globalAlpha = 0.6; ctx.fillStyle = "#ffffff";
+        ctx.fillRect(bx - 1, startY + (by - startY) * (1 - (1 - p) * (1 - p)), 2, 6);
+      } else if (age < RISE + BURST) {   // then it bursts
+        const q = (age - RISE) / BURST, r = 70 * (1 - (1 - q) * (1 - q)), droop = 28 * q * q;
+        ctx.strokeStyle = colors[Math.floor(this.rand01(key, 23) * colors.length)];
+        ctx.globalAlpha = 0.75 * (1 - q);
+        for (let k = 0; k < 18; k++) {
+          const a = (k / 18) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+          ctx.beginPath(); ctx.moveTo(bx + c * (r - 6), by + s * (r - 6) + droop); ctx.lineTo(bx + c * r, by + s * r + droop); ctx.stroke();
+        }
+      }
+    }
+    // Confetti drifting down.
+    for (let i = 0; i < 36; i++) {
+      const x = (this.rand01(i, 31) * this.w + Math.sin(now * 0.9 + i) * 12 + this.w) % this.w;
+      const y = (this.rand01(i, 32) * this.h + now * (22 + this.rand01(i, 33) * 26)) % this.h;
+      ctx.globalAlpha = 0.35; ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x, y, 4, 2);
+    }
+  },
   index: 0,
   name: "",
   solids: [],
@@ -1256,6 +1379,7 @@ const Level = {
     ctx.fillStyle = t.bg;
     ctx.fillRect(0, 0, this.w, this.h);
     if (this.scenery.length) this.drawScenery(ctx);
+        else if (t.deco) this.drawBackdrop(ctx, t);
 
     // Faint grid so you can see the tiles. Handy when we start placing pieces.
     ctx.strokeStyle = t.grid;

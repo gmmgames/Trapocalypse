@@ -127,6 +127,7 @@ const EVENT_INFO = {
   blackout:   { title: "BLACKOUT!",    text: "You only see what is near you." },
   haste:      { title: "HASTE!",       text: "Everyone runs 40% faster." },
   quake:      { title: "EARTHQUAKE!",  text: "The ground will not stop shaking." },
+  snowfall:   { title: "SNOWFALL!",    text: "Slippery snow, and the cold slows everyone down." },
 };
 const BUCKLER_HEALTH = 2;
 const THROW_CHARGE_SECONDS = 0.9;   // holding USE this long gives a full-power throw
@@ -572,6 +573,22 @@ const Game = {
       if (i % 3 === 0) dots.push({ x, y });
     }
     return dots;
+  },
+    // Snowfall event: a light blue chill over the course, and snow drifting past in front of everything.
+  drawSnowfall() {
+    const now = performance.now() / 1000;
+    ctx.save();
+    ctx.fillStyle = "rgba(150, 200, 255, 0.10)";
+    ctx.fillRect(0, 0, Level.w, Level.h);
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 110; i++) {
+      const size = 2 + Level.rand01(i, 5) * 2;
+      const x = (Level.rand01(i, 1) * Level.w + Math.sin(now * 1.1 + i) * 14 + now * 18 + Level.w) % Level.w;
+      const y = (Level.rand01(i, 3) * Level.h + now * (60 + Level.rand01(i, 2) * 70)) % Level.h;
+      ctx.globalAlpha = 0.5 + 0.4 * Level.rand01(i, 4);
+      ctx.fillRect(x, y, size, size);
+    }
+    ctx.restore();
   },
   // Blackout: darkness everywhere except a soft circle of light around you.
   drawBlackout() {
@@ -2402,6 +2419,7 @@ const Game = {
     }
 
     if (this.event === "blackout" && this.phase === "run" && this.mode === "online") this.drawBlackout();
+    if (this.event === "snowfall" && this.phase === "run" && this.mode === "online") this.drawSnowfall();
     ctx.restore();
     this.drawCountdownAndGo();
     if (this.mode === "online" && (this.phase === "results" || this.phase === "winner")) this.drawScoreboard();

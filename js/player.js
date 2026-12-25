@@ -114,7 +114,7 @@ const Player = {
     // 1. Sideways movement straight from input
     this.vx = 0;
     const event = typeof Game !== "undefined" ? Game.event : null;   // this round's random event, if any
-    const speed = this.RUN_SPEED * (event === "haste" ? 1.4 : 1) * (typeof Game !== "undefined" && Game.speedshoes ? 1.35 : 1);
+    const speed = this.RUN_SPEED * (event === "haste" ? 1.4 : event === "snowfall" ? 0.8 : 1) * (typeof Game !== "undefined" && Game.speedshoes ? 1.35 : 1);
     if (Input.left)  { this.vx = -speed; this.facing = -1; }
     if (Input.right) { this.vx =  speed; this.facing =  1; }
 
@@ -123,7 +123,7 @@ const Player = {
     if (inGlue) this.vx *= this.GLUE_FACTOR;
 
     // Ice: your speed only drifts toward what you press, so you slide on after letting go.
-    const onIce = this.onGround && (event === "iceage" || Level.hazards.some((h) => h.kind === "ice" && Physics.overlaps(this, h)));
+    const onIce = this.onGround && (event === "iceage" || event === "snowfall" || Level.hazards.some((h) => h.kind === "ice" && Physics.overlaps(this, h)));
     if (onIce) { this._iceVx += (this.vx - this._iceVx) * Math.min(1, dt * this.ICE_GRIP); this.vx = this._iceVx; }
     else this._iceVx = this.vx;
 
