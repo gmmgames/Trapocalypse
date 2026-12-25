@@ -371,6 +371,26 @@ const Player = {
     Game.onPlayerDied(hazard);
   },
 
+    // Something explosive went off right beside us (Santa's presents). The same protections as a spike:
+  // a shield or a Revive Heart saves you, otherwise it is the end.
+  blast() {
+    if (!this.alive || this.finished || this._immune > 0) return;
+    if (this._shield) { this._shield = false; this._immune = 0.6; Sfx.shieldPop(); Game.say("Shield popped!", 1.5); return; }
+    if (Game.buckler > 0) {
+      Game.buckler -= 1; this._immune = 0.6; Sfx.shieldPop();
+      Game.say(Game.buckler > 0 ? `Shield took the hit! ${Game.buckler} left` : "Shield broke!", 1.5);
+      return;
+    }
+    if (Game.revive > 0) {
+      Game.revive -= 1;
+      this.x = Level.start.x; this.y = Level.start.y; this.vx = 0; this.vy = 0; this._immune = 1.0;
+      Sfx.boots(); Dust.spawn(this.x + this.w / 2, this.y + this.h, 14, 24);
+      Game.say(Game.revive > 0 ? `Second chance! ${Game.revive} more in hand.` : "Second chance! The heart brought you back.", 2.5);
+      return;
+    }
+    this.die(null);
+  },
+  
   finish() {
     this.finished = true;
     Game.onPlayerFinished();

@@ -267,9 +267,10 @@ function startRun(room) {
   if (timeLimit !== null) room.runTimer = setTimeout(() => timeUp(room), timeLimit * 1000);
   // Some rounds get a twist. Never in a Final Battle. FORCE_EVENT=<name> is a test hook.
   room.event = process.env.FORCE_EVENT || (room.testMatch && room.testEvent && !room.finalBattle ? room.testEvent : !room.finalBattle && Math.random() < EVENT_CHANCE ? pickEvent() : null);
+  room.eventSeed = Math.floor(Math.random() * 1000000000);
   // runningIds says exactly who is in this run, so watchers are not swept along with everyone else.
   const runningIds = [...room.players.values()].filter((item) => item.status === "running").map((item) => item.id);
-  broadcast(room, { type: "phase", phase: "run", timeLimit, event: room.event, runningIds, finalBattleIds: room.finalBattle ? room.finalBattle.ids : [], weapons: room.finalBattle ? room.finalBattle.weapons || {} : {} });
+  broadcast(room, { type: "phase", phase: "run", timeLimit, event: room.event, eventSeed: room.eventSeed, runningIds, finalBattleIds: room.finalBattle ? room.finalBattle.ids : [], weapons: room.finalBattle ? room.finalBattle.weapons || {} : {} });
 }
 
 // How long the results screen stays. The bars grow one point source at a time (the client
@@ -586,7 +587,7 @@ const PICKUP_KINDS = ["portal", "heart", "bat", "buckler", "boots", "feather", "
 const GO_COUNTDOWN = 3;            // seconds between the last placement and the run
 // Random round events (the effects themselves live in the browser). Each has a weight, so the
 // blackout, which is by far the most disruptive, turns up only rarely next to the others.
-const EVENT_WEIGHTS = { lowgravity: 1, iceage: 1, haste: 1, quake: 1, snowfall: 1, blackout: 0.12 };
+const EVENT_WEIGHTS = { lowgravity: 1, iceage: 1, haste: 1, quake: 1, snowfall: 1, santa: 0.8, blackout: 0.12 };
 const EVENTS = Object.keys(EVENT_WEIGHTS);
 const EVENT_CHANCE = 0.05;         // chance a normal round gets one (about one round in twenty)
 function pickEvent() {

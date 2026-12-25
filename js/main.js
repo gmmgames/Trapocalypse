@@ -128,6 +128,7 @@ const EVENT_INFO = {
   haste:      { title: "HASTE!",       text: "Everyone runs 40% faster." },
   quake:      { title: "EARTHQUAKE!",  text: "The ground will not stop shaking." },
   snowfall:   { title: "SNOWFALL!",    text: "Slippery snow, and the cold slows everyone down." },
+  santa:      { title: "SANTA'S COMING!", text: "Presents rain down and explode. Stay away from the ticking ones." },
 };
 const BUCKLER_HEALTH = 2;
 const THROW_CHARGE_SECONDS = 0.9;   // holding USE this long gives a full-power throw
@@ -1647,6 +1648,7 @@ const Game = {
       this._countdownEnds = 0;
       this._goTimer = 1.0;
       this.event = message.event || null;
+      this.eventSeed = message.eventSeed || 0;
       this._eventBanner = this.event ? 3.2 : 0;
       Sfx.milestone();
       if (this.event) setTimeout(() => Sfx.timeUp(), 700);
@@ -1919,6 +1921,7 @@ const Game = {
         if (this._eventBanner > 0) this._eventBanner -= dt;
         if (this._swing > 0) this._swing -= dt;
         this.updateBalls(dt);
+        Santa.update();
         // Touch a Teleport Ball orb to claim it (the server decides who was first).
         for (const orb of Level.hazards) {
           if (PICKUPS.includes(orb.kind) && !orb.taken && !orb._claimed && Player.alive && !Player.finished && Physics.overlaps(Player, orb) && this.pickups >= MAX_CARRIED) {
@@ -2392,6 +2395,7 @@ const Game = {
     ctx.scale(cam.scale, cam.scale);
     ctx.translate(-cam.x, -cam.y);
     Level.draw(ctx);
+    Santa.draw(ctx);
     Dust.draw(ctx);   // under the runners, over the ground
 
     // Other runners first, so your own square is always drawn on top.
