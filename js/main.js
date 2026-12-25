@@ -1201,6 +1201,7 @@ const Game = {
     ["/ban NAME [5|30|120|1440|forever]", "throw a player out and keep them out (minutes; default 30)"],
     ["/changemap NAME", "in a Test Match: jump to that course now; otherwise: it becomes the next course"],
     ["/item NAME [PLAYER]", "in a Test Match: take that item yourself, or name another player to hand it to them"],
+    ["/event NAME", "in a Test Match: every run from the next round gets that twist (/event off goes back to random)"],
     ["/lobby", "end the match and bring everyone back to the lobby"],
     ["/start", "start the match (or a solo Test Match)"],
     ["/maxplayers N", "set the room size (2-30, lobby only)"],
@@ -1265,6 +1266,18 @@ const Game = {
         targetId = target.id;
       }
       Network.send({ type: "give_item", item: kind, playerId: targetId });
+      return;
+    }
+        // "/event snowfall" (Test Match only): every run from the next round gets that twist. "/event off" goes back to random.
+    if (command === "event") {
+      if (!this.testMatch) { this.chatNote("/event only works in a Test Match."); return; }
+      const names = Object.keys(EVENT_INFO), want = arg.toLowerCase().replace(/[^a-z]/g, "");
+      if (!want) { this.chatNote(`Which event? Try /event NAME, or /event off. Events: ${names.join(", ")}.`); return; }
+      if (want === "off" || want === "none" || want === "random") { Network.send({ type: "set_event", event: null }); this.chatNote("Events are random again."); return; }
+      const name = names.find((n) => n === want);
+      if (!name) { this.chatNote(`No event called "${arg}". Events: ${names.join(", ")}, or off.`); return; }
+      Network.send({ type: "set_event", event: name });
+      this.chatNote(`${EVENT_INFO[name].title} will happen in every run from the next round. Type /event off to stop.`);
       return;
     }
     if (command === "changemap" || command === "map" || command === "course") {

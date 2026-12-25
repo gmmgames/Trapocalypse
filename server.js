@@ -266,7 +266,7 @@ function startRun(room) {
   const timeLimit = room.settings.timeLimit;
   if (timeLimit !== null) room.runTimer = setTimeout(() => timeUp(room), timeLimit * 1000);
   // Some rounds get a twist. Never in a Final Battle. FORCE_EVENT=<name> is a test hook.
-  room.event = process.env.FORCE_EVENT || (!room.finalBattle && Math.random() < EVENT_CHANCE ? pickEvent() : null);
+  room.event = process.env.FORCE_EVENT || (room.testMatch && room.testEvent && !room.finalBattle ? room.testEvent : !room.finalBattle && Math.random() < EVENT_CHANCE ? pickEvent() : null);
   // runningIds says exactly who is in this run, so watchers are not swept along with everyone else.
   const runningIds = [...room.players.values()].filter((item) => item.status === "running").map((item) => item.id);
   broadcast(room, { type: "phase", phase: "run", timeLimit, event: room.event, runningIds, finalBattleIds: room.finalBattle ? room.finalBattle.ids : [], weapons: room.finalBattle ? room.finalBattle.weapons || {} : {} });
@@ -514,7 +514,7 @@ function pickVotedLevel(room, fallback) {
 function toLobby(room, { resetScores }) {
   clearTimeout(room.timer); clearTimeout(room.runTimer);
   room.timer = null; room.runTimer = null;
-  room.testMatch = false;   // back from a solo Test Match: the room can be listed again
+  room.testEvent = null; room.testMatch = false;   // back from a solo Test Match: the room can be listed again
   clearTimeout(room.buildTimer); room.buildTimer = null; room.buildEndsAt = null; room.buildStage = null;
   room.phase = "lobby"; room.round = 1; room.roundsPlayed = 0; room.levelIndex = 0;
   room.traps = []; room.finishOrder = []; room.finalBattle = null; room.winnerIds = [];
@@ -891,6 +891,14 @@ webSocketServer.on("connection", (socket) => {
       if (kind === "pencil") broadcast(room, { type: "pencil_taken", playerId: target.id, charges: PENCIL_CHARGES });
       broadcast(room, { type: "notice", message: target === player ? `${player.name} took the ${kind}.` : `${player.name} gave ${target.name} the ${kind}.` });
       maybeStartRun(room);
+      return;
+    }
+    // Test Match only: the host picks the twist for every run, to try it without waiting for luck. null goes back to random.
+    if (message.type === "set_event") {
+      if (player.id !== room.hostId || !room.testMatch) { send(socket, { type: "error", message: "Only the host, and only in a Test Match." }); return; }
+      const name = message.event === null ? null : String(message.event);
+      if (name !== null && !EVENTS.includes(name)) { send(socket, { type: "error", message: "No such event." }); return; }
+      room.testEvent = name;
       return;
     }
     // Test Match only: the host jumps straight to another course, fresh round, no traps.
