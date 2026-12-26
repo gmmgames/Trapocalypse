@@ -1198,6 +1198,7 @@ const Game = {
   COMMANDS: [
     ["/mute NAME", "hide that player's chat on your screen (anyone can)"],
     ["/unmute NAME", "show their chat again"],
+    ["/w NAME message", "whisper: only that player sees it (anyone can; /whisper works too)"],
     ["/kick NAME", "throw a player out (they can rejoin)"],
     ["/ban NAME [5|30|120|1440|forever]", "throw a player out and keep them out (minutes; default 30)"],
     ["/changemap NAME", "in a Test Match: jump to that course now; otherwise: it becomes the next course"],
@@ -1208,7 +1209,19 @@ const Game = {
     ["/maxplayers N", "set the room size (2-30, lobby only)"],
     ["/help", "this list"],
   ],
+
   chatNote(text) { this.addChatLine({ name: "Game", color: null, text }); if (chatBox.classList.contains("hidden")) this.say(text, 3); },
+  // A whisper arrives (or is echoed back to the sender): shown in the chat as "Sam whispers" or "To Sam".
+  addWhisper(message) {
+    const mine = message.fromId === Network.id;
+    const other = mine ? { name: message.toName, color: message.toColor } : { name: message.fromName, color: message.fromColor };
+    this.addChatLine({ playerId: message.fromId, name: mine ? `To ${other.name}` : `${other.name} whispers`, color: other.color, text: message.text });
+    if (!mine && !this.muted.has(message.fromId)) {
+      Sfx.tone(988, 0, 0.06, "sine", 0.08);
+      if (chatBox.classList.contains("hidden")) this.say(`${other.name} whispers: ${this.chatFilterOn ? ChatFilter.censor(message.text) : message.text}`, 4);
+    }
+  },
+
   runCommand(line) {
     const [word, ...rest] = line.trim().split(/\s+/);
     const command = (word || "").toLowerCase(), arg = rest.join(" ").trim();
@@ -1229,6 +1242,22 @@ const Game = {
       else { this.muted.delete(target.id); this.chatNote(`${target.name} is unmuted.`); }
       return;
     }
+
+        // "/w Sam hello there" (or /whisper): a private message only that player sees. Names can have spaces, so the
+    // longest player name the line starts with wins; failing that, the first word can be the start of a name, like /mute.
+    if (command === "w" || command === "whisper") {
+      if (!arg) { this.chatNote("Whisper to who? Try /w NAME message."); return; }
+      const low = arg.toLowerCase(), others = this.players.filter((player) => player.id !== Network.id);
+      let target = others.filter((player) => low === player.name.toLowerCase() || low.startsWith(player.name.toLowerCase() + " "))
+        .sort((a, b) => b.name.length - a.name.length)[0] || null;
+      let text = target ? arg.slice(target.name.length).trim() : "";
+      if (!target) { target = findPlayer(rest[0] || ""); text = rest.slice(1).join(" ").trim(); }
+      if (!target) { noPlayer(rest[0] || arg, "You cannot whisper to yourself."); return; }
+      if (!text) { this.chatNote(`What should I whisper to ${target.name}? Try /w ${target.name} message.`); return; }
+      Network.send({ type: "whisper", to: target.id, text });
+      return;
+    }
+
     if (Network.id !== this.hostId) { this.chatNote("Only the host can use / commands."); return; }
     const findCourse = (name) => {
       const list = Level.list || LEVELS, low = name.toLowerCase();
@@ -1712,6 +1741,7 @@ const Game = {
       this.renderItems();
     }
     if (message.type === "chat") this.addChatLine(message);
+        if (message.type === "whisper") this.addWhisper(message);
     if (message.type === "match_over") {
       Sfx.victory();
       this.phase = "winner";

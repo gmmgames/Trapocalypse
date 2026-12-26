@@ -1062,6 +1062,20 @@ webSocketServer.on("connection", (socket) => {
       else toLobby(room, { resetScores: true });
       return;
     }
+        // Whisper: a private message to one other player in the same room. Only the two of them get it
+    // (the sender's copy is how their own screen shows it). Same length and speed limits as chat.
+    if (message.type === "whisper") {
+      const text = String(message.text || "").replace(/\s+/g, " ").trim().slice(0, CHAT_MAX_LENGTH);
+      const target = room.players.get(String(message.to || ""));
+      const now = Date.now();
+      if (!text || !target || target.id === player.id || now - (player.lastChatAt || 0) < CHAT_MIN_GAP_MS) return;
+      player.lastChatAt = now;
+      const whisper = { type: "whisper", fromId: player.id, fromName: player.name, fromColor: player.color, toId: target.id, toName: target.name, toColor: target.color, text };
+      send(player.socket, whisper);
+      send(target.socket, whisper);
+      return;
+    }
+    
     // Chat: short text, at most one message every half second per player. Everyone sees it.
     if (message.type === "chat") {
       const text = String(message.text || "").replace(/\s+/g, " ").trim().slice(0, CHAT_MAX_LENGTH);

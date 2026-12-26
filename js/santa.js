@@ -89,7 +89,7 @@ const Santa = {
         Physics.moveAndCollide(p, use, this.STEP);
         if (p.onGround && p.landedAt === null) { p.landedAt = p.simT; p.vx = 0; }
         if (p.y > Level.h + 60) p.gone = true;
-        if (p.landedAt !== null && p.simT >= p.landedAt + this.FUSE) { p.exploded = true; p.boomT = p.td + p.simT; Sfx.crumble(); }
+        if (p.landedAt !== null && p.simT >= p.landedAt + this.FUSE) { p.exploded = true; p.boomT = p.td + p.simT; this.bang(p); }
       }
       if (p.exploded && !p.checked) {
         p.checked = true;
@@ -104,6 +104,15 @@ const Santa = {
     }
   },
 
+    // A soft pop (not a real explosion), quieter the farther it is from you.
+  bang(p) {
+    if (this.clock() - (p.td + p.simT) > 0.3) return;   // a catch-up after a hidden tab stays silent
+    const far = Math.hypot(p.x + p.w / 2 - (Player.x + Player.w / 2), p.y + p.h / 2 - (Player.y + Player.h / 2));
+    const near = Math.max(0.25, 1 - far / 500);
+    Sfx.noise(0.2, 0.07 * near);
+    Sfx.tone(170, 0, 0.12, "triangle", 0.08 * near);
+  },
+  
   draw(ctx) {
     if (!this.active()) return;
     const t = this.clock();
