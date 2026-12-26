@@ -373,7 +373,7 @@ const Player = {
 
     // Something explosive went off right beside us (Santa's presents). The same protections as a spike:
   // a shield or a Revive Heart saves you, otherwise it is the end.
-  blast() {
+  blast(source = null) {
     if (!this.alive || this.finished || this._immune > 0) return;
     if (this._shield) { this._shield = false; this._immune = 0.6; Sfx.shieldPop(); Game.say("Shield popped!", 1.5); return; }
     if (Game.buckler > 0) {
@@ -388,9 +388,9 @@ const Player = {
       Game.say(Game.revive > 0 ? `Second chance! ${Game.revive} more in hand.` : "Second chance! The heart brought you back.", 2.5);
       return;
     }
-    this.die(null);
+    this.die(source);   // the launcher or trap that did it, so its owner gets the kill
   },
-  
+
   finish() {
     this.finished = true;
     Game.onPlayerFinished();

@@ -36,10 +36,28 @@ const Santa = {
     return { x: dir > 0 ? -80 + span * u : Level.w + 80 - span * u, y: 34 + Math.sin(u * 14) * 4, dir };
   },
 
+  // Which height this present lands at. One of the course's block tops is picked at random and the
+  // blocks above it are ignored while the present falls, so presents land on every layer and not only
+  // the highest one. Each pick is test-dropped first, so it always really does land somewhere.
+  chooseLevel(present, k, i, solids) {
+    const tops = [...new Set(solids.filter((b) => b.w >= 2 * TILE && b.y > present.y + 20).map((b) => b.y))].sort((a, b) => a - b);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const minY = attempt < 5 && tops.length ? tops[Math.floor(Level.rand01(this.seed() + k * 31 + i, 11 + attempt) * tops.length)] - 1 : -1;
+      const probe = { ...present, minY }, use = solids.filter((b) => b.y >= minY);
+      for (let n = 0; n < 480; n++) {   // up to eight seconds of falling
+        Physics.moveAndCollide(probe, use, this.STEP);
+        if (probe.onGround) return minY;
+        if (probe.y > Level.h + 60) break;
+      }
+    }
+    return -1;
+  },
+
   update() {
     if (!this.active()) return;
     if (this._runKey !== Game._runStartedAt) { this._runKey = Game._runStartedAt; this._presents.clear(); this._jingled.clear(); }
     const t = this.clock();
+    const solids = Level.solids.concat(Level.solidHazards());
     // Hand out the presents whose moment has come.
     const lastPass = Math.floor((t - this.FIRST_PASS) / this.PASS_GAP);
     for (let k = 0; k <= lastPass; k++) {
@@ -54,19 +72,21 @@ const Santa = {
         const td = this.FIRST_PASS + k * this.PASS_GAP + fraction * this.CROSS;
         if (t < td) continue;
         const p = this.pos(k, td);
-        this._presents.set(key, {
+        const present = {
           x: p.x - 7, y: p.y + 12, w: 14, h: 14, vx: p.dir * ((Level.w + 160) / this.CROSS) * 0.45, vy: 0, gravityScale: 0.45,
-          td, simT: 0, landedAt: null, exploded: false, boomT: 0, checked: false, gone: false, color: this.COLORS[(k + i) % 4],
-        });
+          td, simT: 0, landedAt: null, exploded: false, boomT: 0, checked: false, gone: false, color: this.COLORS[(k + i) % 4], minY: -1,
+        };
+        present.minY = this.chooseLevel(present, k, i, solids);
+        this._presents.set(key, present);
       }
     }
     // Move every present forward to "now" in fixed steps.
-    const solids = Level.solids.concat(Level.solidHazards());
     for (const [key, p] of this._presents) {
       const target = t - p.td;
+      const use = solids.filter((block) => block.y >= p.minY);   // blocks above its chosen height are ignored while it falls
       while (!p.exploded && !p.gone && p.simT + this.STEP <= target) {
         p.simT += this.STEP;
-        Physics.moveAndCollide(p, solids, this.STEP);
+        Physics.moveAndCollide(p, use, this.STEP);
         if (p.onGround && p.landedAt === null) { p.landedAt = p.simT; p.vx = 0; }
         if (p.y > Level.h + 60) p.gone = true;
         if (p.landedAt !== null && p.simT >= p.landedAt + this.FUSE) { p.exploded = true; p.boomT = p.td + p.simT; Sfx.crumble(); }
@@ -146,9 +166,12 @@ const Santa = {
       ctx.beginPath(); ctx.arc(cx, cy, this.BLAST_RADIUS, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+    const ghost = p.landedAt === null && p.y + p.h < p.minY;   // still passing through the blocks above its landing height
+    if (ghost) ctx.globalAlpha = 0.55;
     ctx.fillStyle = flash ? "#ffffff" : p.color; ctx.fillRect(p.x, p.y, p.w, p.h);
     ctx.fillStyle = flash ? "#ff3b3b" : "#ffffff";
     ctx.fillRect(p.x + p.w / 2 - 1.5, p.y, 3, p.h); ctx.fillRect(p.x, p.y + p.h / 2 - 1.5, p.w, 3);   // ribbon
     ctx.fillRect(p.x + p.w / 2 - 4, p.y - 3, 3, 3); ctx.fillRect(p.x + p.w / 2 + 1, p.y - 3, 3, 3);   // bow
+    ctx.globalAlpha = 1;
   },
 };

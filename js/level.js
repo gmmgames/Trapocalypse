@@ -787,6 +787,21 @@ const LEVELS = [
 ];
 
 const Level = {
+    // The Firework Launcher: a squat base with a striped tube. It faces up, turned by its rotation.
+  drawLauncher(ctx, l, t, onCard) {
+    ctx.save();
+    ctx.translate(l.x + l.w / 2, l.y + l.h / 2);
+    ctx.rotate(((l.rot || 0) * Math.PI) / 2);
+    ctx.fillStyle = "#3a3f4b"; ctx.fillRect(-13, 3, 26, 10);                      // the base
+    ctx.fillStyle = "#59606f"; ctx.fillRect(-13, 3, 26, 3);
+    ctx.fillStyle = "#d63a3a"; ctx.fillRect(-6, -12, 12, 17);                     // the tube
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(-6, -7, 12, 3); ctx.fillRect(-6, -1, 12, 3);
+    ctx.fillStyle = "#ffd23c"; ctx.fillRect(-7, -14, 14, 3);                      // the muzzle ring
+    ctx.fillStyle = "#4df0ff"; ctx.fillRect(-10, 7, 3, 3);                        // little lights on the base
+    ctx.fillStyle = "#ff5ca8"; ctx.fillRect(-1, 7, 3, 3);
+    ctx.fillStyle = "#5cf05a"; ctx.fillRect(8, 7, 3, 3);
+    ctx.restore();
+  },
     // ---- seasonal backdrops: drawn behind everything. No collision, no effect on play. ----
   // A steady pseudo-random number from 0 to 1 for any pair of numbers (the same answer on every screen).
   rand01(a, b) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); },
@@ -973,7 +988,7 @@ const Level = {
   },
   // Player-placed blocks that are simply solid (planks).
   solidHazards() {
-    return this.hazards.filter((hazard) => ["plank", "mirror", "bigblock", "belt", "fan", "generator"].includes(hazard.kind));
+    return this.hazards.filter((hazard) => ["plank", "mirror", "bigblock", "belt", "fan", "generator", "firework"].includes(hazard.kind));
   },
   // A Generator powers up any fan or spring it shares an edge with (corners alone do not count).
   // Every Generator beats together: GENERATOR_ON seconds running, then GENERATOR_OFF resting. The
@@ -1436,6 +1451,7 @@ const Level = {
       if (hazard.kind === "belt") { this.drawBelt(ctx, hazard, t, this.powerOf(hazard)); continue; }
       if (hazard.kind === "fan") { this.drawFan(ctx, hazard, t); continue; }
       if (hazard.kind === "generator") { this.drawGenerator(ctx, hazard, t); continue; }
+      if (hazard.kind === "firework") { this.drawLauncher(ctx, hazard, t); continue; }
       if (hazard.kind === "mover") { this.drawMover(ctx, hazard._box || hazard, t, true); continue; }
       if (hazard.kind === "plank") { this.drawPlank(ctx, hazard, t); continue; }
       if (hazard.kind === "mirror") { this.drawMirror(ctx, hazard); continue; }
@@ -1505,6 +1521,7 @@ const Level = {
     if (item === "belt") { this.drawBelt(ctx, { ...box, rot: 0 }, t); return; }
     if (item === "fan") { this.drawFan(ctx, box, t); return; }
     if (item === "generator") { this.drawGenerator(ctx, box, t, true); return; }
+    if (item === "firework") { this.drawLauncher(ctx, box, t, true); return; }
     if (item === "bat") { this.drawBat(ctx, 8, 24, -Math.PI / 4); return; }
     if (item === "buckler") { this.drawBuckler(ctx, 15, 15, 11); return; }
     if (item === "eraser") {
