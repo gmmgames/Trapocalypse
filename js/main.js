@@ -1873,7 +1873,7 @@ const Game = {
       else this.say("Round over.", message.nextIn);
       this.showScores();
     }
-  },
+  }
 
   startPartyRun() {
     this.phase = "run";
