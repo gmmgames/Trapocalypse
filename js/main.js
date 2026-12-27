@@ -1794,8 +1794,9 @@ const Game = {
           if (spring) {
             const [sx, sy] = Level.springDir(spring);   // thrown the way it faces, faster than any ordinary move
             if (dx * sx + dy * sy > (sx !== 0 ? 28 : 42)) spring.bouncedAt = performance.now();
-          }
-        }
+          }          // closes: if (spring) {
+        }            // closes: if (Math.abs(dy) > 28 ...) {
+      }              // closes: if (remote.alive && ...) {  <- this one is probably missing
       Object.assign(remote, message);
     }
     if (message.type === "status") {
