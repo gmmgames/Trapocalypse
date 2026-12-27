@@ -745,7 +745,15 @@ const Game = {
       }
       // Springs fling the ball back up; mirrors bounce it off whichever face it hit.
       const spring = Level.hazards.find((h) => h.kind === "spring" && inside(ball, h) && !Level.springCooling(h));
-      if (spring && ball.vy > 0) { ball.vy = -Math.abs(ball.vy) * 0.9 - 250; ball.y = spring.y - 1; spring.bouncedAt = performance.now(); Sfx.bump(); continue; }
+            if (spring) {
+        const [sx, sy] = Level.springDir(spring), along = ball.vx * sx + ball.vy * sy;   // along: how fast it is going the way the spring pushes
+        if (along < 0) {
+          const speed = Math.abs(along) * 0.9 + 250;
+          if (sx !== 0) { ball.vx = sx * speed; ball.x = sx > 0 ? spring.x + spring.w + 1 : spring.x - 1; }
+          else { ball.vy = sy * speed; ball.y = sy < 0 ? spring.y - 1 : spring.y + spring.h + 1; }
+          spring.bouncedAt = performance.now(); Sfx.bump(); continue;
+        }
+      }
       const mirror = Level.hazards.find((h) => h.kind === "mirror" && inside(ball, h));
       if (mirror) {
         const fromSide = before.x < mirror.x || before.x > mirror.x + mirror.w;
@@ -1780,12 +1788,14 @@ const Game = {
         remote._falling = dy > 0;
         // Shot upward while touching a spring: that spring just launched them. (A spring
         // throws you about 50 px per update; an ordinary jump manages about 35.)
-        if (dy < -42) {
+              if (Math.abs(dy) > 28 || Math.abs(dx) > 28) {
           const box = { x: remote.x, y: remote.y + 6, w: Player.w, h: Player.h };
           const spring = Level.hazards.find((hazard) => hazard.kind === "spring" && Physics.overlaps(box, hazard));
-          if (spring) spring.bouncedAt = performance.now();
+          if (spring) {
+            const [sx, sy] = Level.springDir(spring);   // thrown the way it faces, faster than any ordinary move
+            if (dx * sx + dy * sy > (sx !== 0 ? 28 : 42)) spring.bouncedAt = performance.now();
+          }
         }
-      }
       Object.assign(remote, message);
     }
     if (message.type === "status") {

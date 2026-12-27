@@ -189,7 +189,7 @@ function levelsOf(room) { return LEVELS.concat(room.customLevels || []); }
 
 // A custom course from a browser: same checks as the editor, returns the cleaned course or null.
 const CUSTOM_SIZES = [[32, 18], [48, 27]];
-const CUSTOM_THEMES = ["neon", "rust", "dusk", "grotto", "ash", "meadow", "frost", "midnight", "ocean", "lava", "candy", "storm", "swamp", "dune", "aurora", "graveyard", "christmas", "newyear"];
+const CUSTOM_THEMES = ["neon", "rust", "dusk", "grotto", "ash", "meadow", "frost", "midnight", "ocean", "lava", "candy", "storm", "swamp", "dune", "aurora", "graveyard", "christmas", "newyear", "northpole"];
 function cleanCustomLevel(raw) {
   if (!raw || typeof raw !== "object") return null;
   const name = String(raw.name || "").slice(0, 24).trim();
@@ -490,7 +490,7 @@ function checkRoundOver(room) {
 // enough others, so the same few are not picked round after round.
 const VOTE_CHOICES = 3;
 function pickVoteOptions(room) {
-  const all = levelsOf(room).map((level, index) => index).filter((index) => !levelsOf(room)[index].ee);   // event courses are never voted for
+  const all = levelsOf(room).map((level, index) => index).filter((index) => !levelsOf(room)[index].ee && (!levelsOf(room)[index].season || winterSeason()));   // event courses are never voted for, nor winter courses out of season
   let pool = all.filter((index) => index !== room.levelIndex || room.phase === "lobby");
   if (pool.length < VOTE_CHOICES) pool = all;
   const options = [];   // custom courses take their chances with the built-ins: no reserved slot
@@ -590,10 +590,30 @@ const GO_COUNTDOWN = 3;            // seconds between the last placement and the
 const EVENT_WEIGHTS = { lowgravity: 1, iceage: 1, haste: 1, quake: 1, snowfall: 1, santa: 0.8, blackout: 0.12 };
 const EVENTS = Object.keys(EVENT_WEIGHTS);
 const EVENT_CHANCE = 0.05;         // chance a normal round gets one (about one round in twenty)
+// Winter content (the Christmas and New Year's courses, the Snowfall and Santa events) is offered from December 1 to
+// March 20. SEASON=winter or SEASON=off in the environment overrides the date, for trying it out. Test Matches
+// can always reach it (/changemap, /event).
+const WINTER_EVENTS = ["snowfall", "santa"];
+function winterSeason() {
+  if (process.env.SEASON === "winter") return true;
+  if (process.env.SEASON === "off") return false;
+  const now = new Date(), month = now.getUTCMonth(), day = now.getUTCDate();
+  return month === 11 || month <= 1 || (month === 2 && day <= 20);
+}
 function pickEvent() {
-  let roll = Math.random() * Object.values(EVENT_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
-  for (const [event, weight] of Object.entries(EVENT_WEIGHTS)) { roll -= weight; if (roll < 0) return event; }
-  return EVENTS[0];
+  const pool = Object.entries(EVENT_WEIGHTS).filter(([event]) => winterSeason() || !WINTER_EVENTS.includes(event));
+  let roll = Math.random() * pool.reduce((sum, [, weight]) => sum + weight, 0);
+  for (const [event, weight] of pool) { roll -= weight; if (roll < 0) return event; }
+  return pool[0][0];
+}
+// The next course in the list, skipping winter courses out of season.
+function nextInSeason(room) {
+  const list = levelsOf(room);
+  for (let step = 1; step <= list.length; step++) {
+    const index = (room.levelIndex + step) % list.length;
+    if (!list[index].season || winterSeason()) return index;
+  }
+  return room.levelIndex;
 }
 const PLANK_TILES = 3;           // a Plank is this many tiles wide (one tall)
 const PENCIL_CHARGES = 3;        // strokes per pencil pick
@@ -712,7 +732,7 @@ function startNextRound(room) {
   room.traps = room.traps.filter((trap) => !trap.taken);   // a pickup someone grabbed is gone for good
   if ((room.courseRound || 1) >= roundsFor(room)) {
     // A course event, else the host's /changemap choice, else the voted course, else simply the next in the list.
-    room.levelIndex = Number.isInteger(room.courseEvent) ? room.courseEvent : Number.isInteger(room.nextLevel) ? room.nextLevel : pickVotedLevel(room, (room.levelIndex + 1) % levelsOf(room).length);
+    room.levelIndex = Number.isInteger(room.courseEvent) ? room.courseEvent : Number.isInteger(room.nextLevel) ? room.nextLevel : pickVotedLevel(room, nextInSeason(room));
     room.courseEvent = null;
     room.nextLevel = null;
     room.courseRound = 1;

@@ -83,7 +83,9 @@ Tap jump early before you land and it still counts. Let go of jump early for a s
 
 - **Day 13:** Live on Render at https://trapocalypse.onrender.com/ with menu music. Condolence points, double-tap placing, a phone-friendly lobby, a tougher chat filter, a solo Test Match with instant start and a course switcher, gum that hugs its blocks, moving platforms (in courses and as the Mover item), a Plank, Long Spikes, a Mirror, rotation with Q/R, a no-build zone around the flag, scattered item cards, hold-to-aim throws with spring and mirror bounces, the Baseball Bat, Shield and Revive Heart pickups, random round events with a warning, a 3-2-1 countdown and a shaky GO!, a goal line and wonky bars on the results chart, colored point names in How to Play, four courses with the flag somewhere new and two big zoomed-out courses, five rounds per course, a Level Editor with saved courses the host can add to a room, host chat commands (/kick, /ban, /changemap, /lobby, /start, /maxplayers, /help), a build clock of 45 seconds, and a 30-color palette with rooms up to 30.
 
-Coming up: accounts and friend lists (parked until a database is chosen), then the parked bug list.
+- **Day 14:** Winter. Christmas and New Year's themes with four new courses (Candy Cane Lane, Snowman Hop, Fireworks Finale, Confetti Drop) and moving backdrops (snowmen, trees, string lights, snow, fireworks, confetti). Two new round events: Snowfall (slippery and slower) and Santa (a sleigh drops presents that land at random heights and explode). A placeable Firework Launcher item. Fans and springs can be rotated in four directions. Fixed: one player missing the pick clock no longer blocks everyone else from placing. The Level Editor exports and imports courses as files. `/w NAME message` whispers. `/event NAME` for Test Matches. A winter title screen with a snow-capped logo and the North Pole, and winter content only from December 25 to March 20.
+
+Possible updates: accounts and friend lists (parked until a database is chosen), then the parked bug list.
 
 ## What each file does
 
@@ -99,6 +101,10 @@ Coming up: accounts and friend lists (parked until a database is chosen), then t
 | `js/chatfilter.js` | The word list and the bleeping for the chat filter |
 | `js/player.js` | The runner: speed, jump height, wall slide and wall jump, dying, finishing, and `drawAvatar` for every shape |
 | `js/main.js` | The game loop, online room UI, synchronization, and rendering |
+| `js/editor.js` | The Level Editor, with course export and import |
+| `js/santa.js` | The Santa event: the sleigh and the exploding presents |
+| `js/fireworks.js` | The Firework Launcher's rockets and bursts |
+| `js/winter.js` | Snow on the logo during the holiday season |
 | `js/network.js` | WebSocket client for rooms and real-time game events |
 | `server.js` | Static file server and WebSocket room server |
 

@@ -77,6 +77,14 @@ function makeScenery(themeName) {
     // Curtains of light swaying over a frozen ridge.
     for (let i = 0; i < 4; i++) items.push({ kind: "aurora", x: 60 + i * (LEVEL_W / 4) + Math.random() * 60, w: 130 + Math.random() * 120, hue: 140 + Math.random() * 140, phase: Math.random() * 100, speed: 0.25 + Math.random() * 0.3 });
     items.push({ kind: "hills", layer: 0, seed: Math.random() * 100 }, { kind: "hills", layer: 1, seed: Math.random() * 100 });
+    } else if (themeName === "northpole") {
+    // The North Pole at night: northern lights over snowy hills, pine trees, an igloo, the striped pole with its sign,
+    // Santa's workshop with its chimney smoking, and snow drifting down.
+    for (let i = 0; i < 4; i++) items.push({ kind: "aurora", x: 60 + i * (LEVEL_W / 4) + Math.random() * 60, w: 130 + Math.random() * 120, hue: 110 + Math.random() * 120, phase: Math.random() * 100, speed: 0.25 + Math.random() * 0.2 });
+    items.push({ kind: "hills", layer: 0, seed: Math.random() * 100 }, { kind: "hills", layer: 1, seed: Math.random() * 100 });
+    items.push({ kind: "workshop", x: 700 + Math.random() * 90 }, { kind: "polesign", x: 440 + Math.random() * 60, h: 84 }, { kind: "igloo", x: 90 + Math.random() * 40, h: 34 });
+    for (let i = 0; i < 6; i++) items.push({ kind: "pine", x: 20 + Math.random() * (LEVEL_W - 40), h: 56 + Math.random() * 44 });
+    for (let i = 0; i < 80; i++) items.push({ kind: "snowfall", x: Math.random() * LEVEL_W, y: Math.random() * LEVEL_H, speed: 22 + Math.random() * 38, phase: Math.random() * 6, r: 1 + Math.random() * 1.6 });
   } else if (themeName === "candy") {
     items.push({ kind: "hills", layer: 0, seed: Math.random() * 100 }, { kind: "hills", layer: 1, seed: Math.random() * 100 });
     for (let i = 0; i < 6; i++) items.push({ kind: "lollipop", x: 20 + Math.random() * (LEVEL_W - 40), h: 40 + Math.random() * 60, hue: Math.random() * 360 });
@@ -107,6 +115,7 @@ const THEMES = {
   candy:  { bg: "#ffd6ec", grid: "rgba(160,60,120,0.06)",   solid: "#ff8fb0", solidTop: "#ffffff", spike: "#7b3fe4", spikeBase: "#d9b8ff", pole: "#7b3fe4", dust: "rgba(255,255,255,0.8)" },
   christmas: { bg: "#0b2a1e", grid: "rgba(255,255,255,0.05)", solid: "#7a1f2b", solidTop: "#f5fff7", spike: "#ff4d4d", spikeBase: "#ffffff", pole: "#ffd23c", dust: "rgba(255,255,255,0.8)", deco: "christmas" },
   newyear:   { bg: "#0a0620", grid: "rgba(255,215,0,0.05)",  solid: "#2a1450", solidTop: "#ffd700", spike: "#d8dde8", spikeBase: "#ffffff", pole: "#ffd700", dust: "rgba(255,215,0,0.7)", deco: "newyear" },
+  northpole: { bg: "#0b1a3a", grid: "rgba(220,240,255,0.05)", solid: "#2f4f7a", solidTop: "#ffffff", spike: "#ff4d4d", spikeBase: "#ffffff", pole: "#ff4d4d", dust: "rgba(255,255,255,0.8)", deco: "christmas" },
 };
 
 // A placed Mover block slides this far to the right and back, taking this long per round trip.
@@ -732,6 +741,7 @@ const LEVELS = [
   },
   {
     name: "Candy Cane Lane",
+    season: "winter",
     theme: THEMES.christmas,
     solids: [
       tileRect(0, 16, 7, 2), tileRect(9, 15, 3, 1), tileRect(14, 13, 3, 1),
@@ -745,6 +755,7 @@ const LEVELS = [
   },
   {
     name: "Snowman Hop",
+    season: "winter",
     theme: THEMES.christmas,
     solids: [
       tileRect(0, 16, 32, 2),
@@ -760,6 +771,7 @@ const LEVELS = [
   },
   {
     name: "Fireworks Finale",
+    season: "winter",
     theme: THEMES.newyear,
     solids: [
       tileRect(0, 16, 6, 2), tileRect(8, 15, 4, 1), tileRect(14, 13, 3, 1),
@@ -773,6 +785,7 @@ const LEVELS = [
   },
   {
     name: "Confetti Drop",
+    season: "winter",
     theme: THEMES.newyear,
     solids: [
       tileRect(0, 3, 6, 1), tileRect(8, 5, 4, 1), tileRect(14, 7, 3, 1),
@@ -787,6 +800,18 @@ const LEVELS = [
 ];
 
 const Level = {
+    // Which way a spring pushes: 0 = up (the usual), 1 = right, 2 = down, 3 = left.
+  springDir(spring) { return [[0, -1], [1, 0], [0, 1], [-1, 0]][(spring.rot || 0) % 4]; },
+
+  // True around the holidays (December 1 to March 20), or when the address has ?season=winter (to try it in any
+  // month). ?season=off turns the winter touches off.
+  winterSeason() {
+    if (typeof location !== "undefined" && /[?&]season=winter\b/.test(location.search)) return true;
+    if (typeof location !== "undefined" && /[?&]season=off\b/.test(location.search)) return false;
+    const now = new Date(), month = now.getMonth(), day = now.getDate();
+    return month === 11 || month <= 1 || (month === 2 && day <= 20);
+  },
+
     // The Firework Launcher: a squat base with a striped tube. It faces up, turned by its rotation.
   drawLauncher(ctx, l, t, onCard) {
     ctx.save();
@@ -1091,8 +1116,8 @@ const Level = {
     this.w = LEVEL_W; this.h = LEVEL_H;
     this.name = "Title";
     this.ee = false; this.lava = null; this.lavaRising = false;
-    const themeNames = Object.keys(THEMES);
-    const themeName = THEMES[wantedTheme] ? wantedTheme : themeNames[Math.floor(Math.random() * themeNames.length)];
+    const themeNames = Object.keys(THEMES).filter((name) => name !== "northpole");   // the North Pole is only the winter title
+    const themeName = THEMES[wantedTheme] ? wantedTheme : this.winterSeason() ? "northpole" : themeNames[Math.floor(Math.random() * themeNames.length)];
     this.titleTheme = themeName;
     this.theme = THEMES[themeName];
     this.hazards = [];
@@ -1324,6 +1349,66 @@ const Level = {
           ctx.lineTo(item.x - sway + item.w / 3, 320);
           ctx.lineTo(item.x - sway - item.w / 3, 320);
           ctx.closePath(); ctx.fill();
+        }
+      } else if (item.kind === "snowfall") {
+        ctx.globalAlpha = 0.8; ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(item.x + Math.sin(time * 0.9 + item.phase) * 12, (item.y + time * item.speed) % LEVEL_H, item.r, 0, Math.PI * 2); ctx.fill();
+      } else if (item.kind === "pine") {
+        // A fir tree in three tiers, snow on the upper half of each.
+        const { x, h } = item;
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = "#4a2f1a"; ctx.fillRect(x - 3, groundY - h * 0.18, 6, h * 0.18);
+        for (let k = 0; k < 3; k++) {
+          const base = groundY - h * (0.16 + k * 0.26), half = h * (0.3 - k * 0.07), tip = base - h * 0.34;
+          ctx.fillStyle = "#14502f"; ctx.beginPath(); ctx.moveTo(x, tip); ctx.lineTo(x + half, base); ctx.lineTo(x - half, base); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#f3fbff"; ctx.beginPath(); ctx.moveTo(x, tip); ctx.lineTo(x + half * 0.6, tip + (base - tip) * 0.6); ctx.lineTo(x - half * 0.6, tip + (base - tip) * 0.6); ctx.closePath(); ctx.fill();
+        }
+      } else if (item.kind === "igloo") {
+        const { x, h } = item;   // h is its radius
+        ctx.globalAlpha = 0.95; ctx.fillStyle = "#e8f6ff";
+        ctx.beginPath(); ctx.arc(x, groundY, h, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#a9c8e0"; ctx.lineWidth = 1.5;
+        for (let k = 1; k <= 3; k++) {   // rows of ice blocks
+          const rise = h * k * 0.25, half = Math.sqrt(h * h - rise * rise);
+          ctx.beginPath(); ctx.moveTo(x - half, groundY - rise); ctx.lineTo(x + half, groundY - rise); ctx.stroke();
+        }
+        ctx.fillStyle = "#e8f6ff"; ctx.fillRect(x + h * 0.3, groundY - h * 0.34, h * 0.8, h * 0.34);   // the tunnel
+        ctx.fillStyle = "#16233d"; ctx.beginPath(); ctx.arc(x + h * 0.7, groundY, h * 0.24, Math.PI, 0); ctx.closePath(); ctx.fill();
+      } else if (item.kind === "polesign") {
+        // The North Pole itself: a candy-striped pole with a sign and a star on top.
+        const { x, h } = item;
+        ctx.globalAlpha = 0.95;
+        for (let k = 0; k < h / 10; k++) { ctx.fillStyle = k % 2 ? "#ffffff" : "#e03a3a"; ctx.fillRect(x - 3, groundY - (k + 1) * 10, 6, 10); }
+        ctx.fillStyle = "#f2e2c0"; ctx.fillRect(x - 32, groundY - h - 8, 64, 17);
+        ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 2; ctx.strokeRect(x - 32, groundY - h - 8, 64, 17);
+        ctx.fillStyle = "#7a1f2b"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("NORTH POLE", x, groundY - h + 4);
+        ctx.textAlign = "start";
+        ctx.fillStyle = "#ffd23c"; ctx.beginPath(); ctx.arc(x, groundY - h - 15, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (item.kind === "workshop") {
+        // Santa's workshop: a log cabin with a snowy roof, glowing windows, twinkling lights, and a smoking chimney.
+        const { x } = item;
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = "#6b3b24"; ctx.fillRect(x - 55, groundY - 60, 110, 60);
+        ctx.fillStyle = "#4a2616"; for (let k = 1; k < 4; k++) ctx.fillRect(x - 55, groundY - 15 * k, 110, 2);
+        ctx.fillStyle = "#7a4a2a"; ctx.fillRect(x + 26, groundY - 104, 14, 30);   // chimney
+        ctx.fillStyle = "#b02a2a"; ctx.beginPath(); ctx.moveTo(x - 68, groundY - 58); ctx.lineTo(x, groundY - 108); ctx.lineTo(x + 68, groundY - 58); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(x - 36, groundY - 83); ctx.lineTo(x, groundY - 108); ctx.lineTo(x + 36, groundY - 83); ctx.quadraticCurveTo(x, groundY - 90, x - 36, groundY - 83); ctx.closePath(); ctx.fill();
+        for (const wx of [x - 40, x + 22]) {   // windows that glow warmly
+          ctx.fillStyle = "#ffd36b"; ctx.shadowColor = "#ffb347"; ctx.shadowBlur = 12;
+          ctx.fillRect(wx, groundY - 44, 18, 18); ctx.shadowBlur = 0;
+          ctx.fillStyle = "#6b3b24"; ctx.fillRect(wx + 8, groundY - 44, 2, 18); ctx.fillRect(wx, groundY - 36, 18, 2);
+        }
+        ctx.fillStyle = "#3a1d10"; ctx.fillRect(x - 9, groundY - 34, 18, 34);   // door
+        const lightColors = ["#ff4d4d", "#ffd23c", "#4df07a", "#4db8ff"];
+        for (let k = 0; k < 9; k++) {   // string lights along the eaves
+          ctx.fillStyle = lightColors[k % 4]; ctx.globalAlpha = 0.45 + 0.5 * Math.abs(Math.sin(time * 2 + k));
+          ctx.beginPath(); ctx.arc(x - 62 + k * 15.5, groundY - 62 + 4 * Math.sin((k / 8) * Math.PI), 2.6, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let k = 0; k < 4; k++) {   // smoke from the chimney
+          const p = (time * 0.3 + k * 0.25) % 1;
+          ctx.globalAlpha = 0.5 * (1 - p); ctx.fillStyle = "#cfd8e8";
+          ctx.beginPath(); ctx.arc(x + 33 + Math.sin(time + k * 2) * 6 * p + p * 10, groundY - 108 - p * 60, 4 + p * 8, 0, Math.PI * 2); ctx.fill();
         }
       } else if (item.kind === "cloud") {
         const x = ((item.x + time * item.speed) % (LEVEL_W + 200)) - 100;
@@ -1644,6 +1729,7 @@ const Level = {
     const scale = this.springScale(s);
     ctx.save();
     if (this.springCooling(s)) ctx.globalAlpha = 0.5;   // resting: drawn dim until it is ready again
+    ctx.translate(s.x + s.w / 2, s.y + s.h / 2); ctx.rotate(((s.rot || 0) * Math.PI) / 2); ctx.translate(-(s.x + s.w / 2), -(s.y + s.h / 2));   // turn to face its direction
     ctx.translate(0, s.y + s.h);
     ctx.scale(1, scale);
     ctx.translate(0, -(s.y + s.h));

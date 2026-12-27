@@ -325,13 +325,17 @@ const Player = {
       }
     }
 
-    // Springs: step or land on one and it launches you skyward. It only fires while you are
-    // moving down or standing, so the launch itself does not re-trigger it.
-    if (this.vy >= 0) {
+       // Springs: touch one and it launches you the way it faces (up, unless it was turned). It only fires while you are
+    // moving against its push, or standing, so the launch itself does not re-trigger it: an upward spring needs you
+    // moving down, a rightward one needs you moving left, and so on.
+    {
       // A spring that just fired needs SPRING_COOLDOWN seconds before it can fire again.
-      const spring = Level.hazards.find((h) => h.kind === "spring" && Physics.overlaps(this, h) && !Level.springCooling(h));
+      const spring = Level.hazards.find((h) => h.kind === "spring" && Physics.overlaps(this, h) && !Level.springCooling(h) &&
+        this.vx * Level.springDir(h)[0] + this.vy * Level.springDir(h)[1] <= 0);
       if (spring) {
-        this.vy = -this.SPRING_SPEED * (1 + 0.3 * Level.powerOf(spring));   // every Generator feeding the spring adds 30%
+        const [sx, sy] = Level.springDir(spring), power = 1 + 0.3 * Level.powerOf(spring);   // every Generator feeding the spring adds 30%
+        if (sx === 0) this.vy = sy * this.SPRING_SPEED * power;   // straight up (or down)
+        else { this._knock = this.KNOCK_TIME; this._knockVx = sx * this.SPRING_SPEED * 0.7 * power; this.vy = -280; }   // sideways: thrown across, with a little lift
         this.onGround = false;
         this._shortHop = false;
         spring.bouncedAt = performance.now();   // starts the squash-and-stretch animation
@@ -339,7 +343,7 @@ const Player = {
         Sfx.bump();
       }
     }
-
+    
     // Crumblers: landing on one starts its countdown.
     if (this.onGround) {
       for (const c of Level.hazards) {
