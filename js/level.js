@@ -797,6 +797,41 @@ const LEVELS = [
     start: { x: 1 * TILE, y: 3 * TILE - 26 },
     flag: tileRect(30, 11, 1, 2),
   },
+  {
+    // A surface route with walls, thorns and pits, a floating route above it, and a web of tunnels below.
+    // Falling into a pit is not the end: tunnel A leads on to the flag, and the lower tunnels hold more thorns and a longer way round.
+    name: "Deep Dig",
+    theme: THEMES.grotto,
+    cols: 64, rows: 36,
+    solids: [
+      tileRect(42, 5, 3, 1), tileRect(51, 5, 3, 1), tileRect(20, 6, 3, 1), tileRect(38, 7, 3, 1), tileRect(48, 7, 2, 5),
+      tileRect(10, 8, 2, 4), tileRect(16, 8, 3, 1), tileRect(24, 8, 2, 1), tileRect(27, 8, 2, 1), tileRect(31, 8, 2, 1),
+      tileRect(30, 9, 4, 1), tileRect(46, 9, 1, 1), tileRect(29, 10, 6, 1), tileRect(8, 11, 1, 1), tileRect(28, 11, 8, 1),
+      tileRect(45, 11, 1, 1), tileRect(0, 12, 22, 1), tileRect(25, 12, 15, 1), tileRect(44, 12, 10, 1), tileRect(58, 12, 6, 2),
+      tileRect(0, 13, 16, 3), tileRect(17, 13, 5, 3), tileRect(25, 13, 11, 3), tileRect(37, 13, 3, 3), tileRect(44, 13, 6, 3),
+      tileRect(51, 13, 3, 3), tileRect(56, 14, 8, 1), tileRect(58, 15, 6, 1), tileRect(0, 16, 2, 4), tileRect(8, 16, 1, 1),
+      tileRect(17, 16, 1, 1), tileRect(24, 16, 1, 1), tileRect(30, 16, 2, 4), tileRect(44, 16, 1, 1), tileRect(52, 16, 1, 1),
+      tileRect(62, 16, 2, 4), tileRect(54, 17, 2, 1), tileRect(10, 18, 5, 1), tileRect(38, 18, 7, 1), tileRect(46, 18, 4, 1),
+      tileRect(0, 20, 26, 4), tileRect(30, 20, 4, 4), tileRect(38, 20, 26, 2), tileRect(36, 22, 28, 1), tileRect(38, 23, 26, 1),
+      tileRect(0, 24, 8, 4), tileRect(12, 24, 1, 1), tileRect(18, 24, 1, 1), tileRect(30, 24, 1, 1), tileRect(40, 24, 1, 1),
+      tileRect(46, 24, 1, 1), tileRect(52, 24, 1, 1), tileRect(59, 24, 1, 1), tileRect(62, 24, 2, 5), tileRect(34, 25, 2, 1),
+      tileRect(13, 26, 4, 1), tileRect(21, 26, 5, 1), tileRect(41, 26, 4, 1), tileRect(49, 26, 4, 1), tileRect(55, 26, 4, 1),
+      tileRect(0, 28, 46, 3), tileRect(50, 28, 8, 3), tileRect(60, 29, 4, 1), tileRect(62, 30, 2, 5), tileRect(0, 31, 6, 4),
+      tileRect(10, 31, 1, 1), tileRect(18, 31, 1, 1), tileRect(44, 31, 1, 1), tileRect(52, 31, 1, 1), tileRect(58, 32, 2, 1),
+      tileRect(25, 33, 2, 1), tileRect(29, 33, 2, 1), tileRect(33, 33, 2, 1), tileRect(37, 33, 2, 1), tileRect(0, 35, 64, 1),
+    ],
+    hazards: [
+      tileRect(43, 4, 1, 1), tileRect(52, 4, 1, 1), tileRect(21, 5, 1, 1), tileRect(14, 11, 4, 1), tileRect(19, 11, 2, 1),
+      tileRect(25, 11, 1, 1), tileRect(38, 11, 1, 1), tileRect(51, 11, 2, 1), tileRect(5, 19, 1, 1), tileRect(12, 19, 2, 1),
+      tileRect(22, 19, 1, 1), tileRect(40, 19, 3, 1), tileRect(47, 19, 2, 1), tileRect(14, 27, 2, 1), tileRect(22, 27, 3, 1),
+      tileRect(28, 27, 1, 1), tileRect(42, 27, 2, 1), tileRect(50, 27, 2, 1), tileRect(56, 27, 2, 1), tileRect(12, 34, 3, 1),
+      tileRect(20, 34, 2, 1), tileRect(24, 34, 16, 1), tileRect(54, 34, 2, 1),
+    ],
+    movers: [{ ...tileRect(40, 9, 2, 1), dx: 80, dy: 0, period: 4 }],
+    doors: [tileRect(16, 12, 1, 1), tileRect(36, 12, 1, 1), tileRect(50, 12, 1, 1)],
+    start: { x: 2 * TILE, y: 12 * TILE - 26 },
+    flag: tileRect(60, 10, 1, 2),
+  },
 ];
 
 const Level = {
