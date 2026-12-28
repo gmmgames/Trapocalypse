@@ -830,7 +830,7 @@ const LEVELS = [
     movers: [{ ...tileRect(40, 9, 2, 1), dx: 80, dy: 0, period: 4 }],
     doors: [tileRect(16, 12, 1, 1), tileRect(36, 12, 1, 1), tileRect(50, 12, 1, 1)],
     start: { x: 2 * TILE, y: 12 * TILE - 26 },
-    flag: tileRect(60, 10, 1, 2),
+    flag: tileRect(7, 33, 1, 2),
   },
 ];
 
