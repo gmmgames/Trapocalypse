@@ -188,7 +188,7 @@ function makeUserId() {
 function levelsOf(room) { return LEVELS.concat(room.customLevels || []); }
 
 // A custom course from a browser: same checks as the editor, returns the cleaned course or null.
-const CUSTOM_SIZES = [[32, 18], [48, 27]];
+const CUSTOM_SIZES = [[32, 18], [48, 27], [64, 36]];
 const CUSTOM_THEMES = ["neon", "rust", "dusk", "grotto", "ash", "meadow", "frost", "midnight", "ocean", "lava", "candy", "storm", "swamp", "dune", "aurora", "graveyard", "christmas", "newyear", "northpole"];
 function cleanCustomLevel(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -209,7 +209,7 @@ function cleanCustomLevel(raw) {
   if (![...solids, ...hazards].every(inside)) return null;
   if (!movers.every((m) => inside(m) && inside({ x: m.x + m.dx, y: m.y + m.dy, w: m.w, h: m.h }))) return null;
   const tiles = solids.reduce((n, s) => n + (s.w / TILE) * (s.h / TILE), 0) + hazards.length + movers.length;
-  if (tiles > 900 || !solids.length) return null;
+  if (tiles > 2000 || !solids.length) return null;
   return { name, theme, cols, rows, solids, hazards, movers, start, flag, custom: true };
 }
 

@@ -16,9 +16,10 @@ const Editor = {
   lastTile: null,
   hover: null,          // the tile under the pointer, for the highlight
   STORAGE_KEY: "trapocalypse.courses",
-  SIZES: { small: { cols: 32, rows: 18 }, big: { cols: 48, rows: 27 } },
-  MAX_TILES: 900,
+  SIZES: { small: { cols: 32, rows: 18 }, big: { cols: 48, rows: 27 }, huge: { cols: 64, rows: 36 } },
+  MAX_TILES: 2000,
   MAX_SAVED: 12,
+  sizeKey() { return Object.keys(this.SIZES).find((key) => this.SIZES[key].cols === this.level.cols) || "small"; },   // "small", "big" or "huge"
 
   blank(name = "My Course", size = "small", theme = "neon") {
     const { cols, rows } = this.SIZES[size];
@@ -112,7 +113,7 @@ const Editor = {
   syncForm() {
     document.getElementById("editor-name").value = this.level.name;
     document.getElementById("editor-theme").value = this.level.theme;
-    document.getElementById("editor-size").value = this.level.cols === 48 ? "big" : "small";
+    document.getElementById("editor-size").value = this.sizeKey();
     document.querySelectorAll("#editor-tools .tool").forEach((b) => b.classList.toggle("active", b.dataset.tool === this.tool));
   },
   setTool(tool) { this.tool = tool; this.syncForm(); },
@@ -123,7 +124,7 @@ const Editor = {
     this.level = this.blank(this.level.name, size, this.level.theme);   // a new size starts a fresh grid
     this.syncForm(); this.apply();
   },
-  clear() { this.level = this.blank(this.level.name, this.level.cols === 48 ? "big" : "small", this.level.theme); this.apply(); },
+  clear() { this.level = this.blank(this.level.name, this.sizeKey(), this.level.theme); this.apply(); },
   note(text) { document.getElementById("editor-note").textContent = text; },
 
   // ---- saving in this browser ----
