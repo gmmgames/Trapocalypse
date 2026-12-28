@@ -1215,10 +1215,10 @@ webSocketServer.on("connection", (socket) => {
         .filter((block) => { const { W, H } = courseSize(room); return block.x >= 0 && block.x + block.w <= W && block.y >= 0 && block.y + block.h <= H; });
       if (!blocks.length) return;
       player.pencil -= 1;
-      const firstStroke = player.trapCount < TRAPS_PER_ROUND;
-      if (firstStroke) player.trapCount = TRAPS_PER_ROUND;   // the first stroke is your placement for the round
-      broadcast(room, { type: "drawn", by: player.id, blocks, left: player.pencil, used: firstStroke });   // blocks last until the round ends
-      if (firstStroke) maybeStartRun(room);
+      const lastStroke = player.pencil <= 0 && player.trapCount < TRAPS_PER_ROUND;   // the third stroke is your placement for the round
+      if (lastStroke) player.trapCount = TRAPS_PER_ROUND;
+      broadcast(room, { type: "drawn", by: player.id, blocks, left: player.pencil, used: lastStroke });   // blocks last until the round ends
+      if (lastStroke) maybeStartRun(room);
       return;
     }
     if (message.type === "player_update" && room.phase === "run") {
