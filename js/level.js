@@ -860,12 +860,90 @@ const LEVELS = [
       tileRect(58, 34, 2, 1),
     ],
     doors: [tileRect(5, 28, 1, 1), tileRect(28, 28, 1, 1), tileRect(40, 28, 1, 1)],
+    decor: [
+      { kind: "tunnel", x: 60, y: 930, w: 1800, h: 120, layer: "back" },
+      { kind: "windows", x: 300, y: 666, w: 180, h: 171 },
+      { kind: "windows", x: 630, y: 486, w: 180, h: 351 },
+      { kind: "windows", x: 960, y: 726, w: 180, h: 111 },
+      { kind: "windows", x: 1380, y: 486, w: 180, h: 351 },
+      { kind: "windows", x: 1680, y: 366, w: 240, h: 471 },
+      { kind: "road", x: 0, y: 840, w: 1920, h: 60 },
+      { kind: "car", x: 1140, y: 810, w: 60, color: "#c0392b" },
+      { kind: "car", x: 1320, y: 810, w: 30, color: "#2e86c1" },
+      { kind: "railing", x: 120, y: 750, w: 60 },
+      { kind: "railing", x: 210, y: 660, w: 60 },
+      { kind: "railing", x: 480, y: 750, w: 60 },
+      { kind: "railing", x: 570, y: 660, w: 60 },
+      { kind: "railing", x: 540, y: 570, w: 60 },
+      { kind: "railing", x: 840, y: 720, w: 60 },
+      { kind: "railing", x: 900, y: 600, w: 60 },
+      { kind: "railing", x: 1170, y: 630, w: 60 },
+      { kind: "railing", x: 1260, y: 540, w: 60 },
+      { kind: "railing", x: 1560, y: 750, w: 60 },
+      { kind: "railing", x: 1620, y: 660, w: 60 },
+      { kind: "railing", x: 1560, y: 570, w: 60 },
+      { kind: "railing", x: 1620, y: 480, w: 60 },
+      { kind: "railing", x: 1560, y: 390, w: 60 },
+      { kind: "lamp", x: 45, y: 840, h: 72 },
+      { kind: "lamp", x: 285, y: 840, h: 72 },
+      { kind: "lamp", x: 825, y: 840, h: 72 },
+      { kind: "lamp", x: 1365, y: 840, h: 72 },
+      { kind: "sign", x: 495, y: 840, text: "SUBWAY" },
+    ],
     start: { x: 2 * TILE, y: 28 * TILE - 26 },
     flag: tileRect(60, 10, 1, 2),
   },
 ];
 
 const Level = {
+    // Optional scenery a course can ask for with a "decor" list: drawn behind the blocks ("back") or on top of them
+  // ("front"). It never affects play. Kinds: windows, road, car, railing, tunnel, lamp, sign.
+  drawDecor(ctx, layer) {
+    for (const item of this.decor || []) {
+      if ((item.layer || "front") !== layer) continue;
+      ctx.save();
+      const { x, y, w, h } = item;
+      if (item.kind === "windows") {   // a grid of windows over a building face, about half of them lit
+        const cols = Math.floor((w - 10) / 18), rows = Math.floor((h - 12) / 24);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const lit = this.rand01(x + c * 7, y + r * 13) < 0.55;
+          ctx.fillStyle = lit ? "#ffd98a" : "#1a2234"; ctx.globalAlpha = lit ? 0.85 : 0.9;
+          ctx.fillRect(x + 8 + c * 18, y + 12 + r * 24, 10, 13);
+        }
+      } else if (item.kind === "road") {   // asphalt with dashed lane markings
+        ctx.fillStyle = "#262a35"; ctx.fillRect(x, y + 3, w, h - 3);
+        ctx.fillStyle = "#6f7684"; ctx.fillRect(x, y, w, 3);
+        ctx.fillStyle = "#d9c14a";
+        for (let px = x + 8; px < x + w - 18; px += 40) ctx.fillRect(px, y + h * 0.5, 20, 3);
+      } else if (item.kind === "car") {   // x, y = the top-left of the one-tile-high block it sits in
+        ctx.fillStyle = item.color || "#c0392b";
+        ctx.fillRect(x + 1, y + 9, w - 2, 14); ctx.fillRect(x + w * 0.22, y + 3, w * 0.52, 8);
+        ctx.fillStyle = "#cfe8ff"; ctx.fillRect(x + w * 0.27, y + 5, w * 0.17, 5); ctx.fillRect(x + w * 0.51, y + 5, w * 0.17, 5);
+        ctx.fillStyle = "#ffe9a8"; ctx.fillRect(x + w - 4, y + 12, 3, 4);
+        ctx.fillStyle = "#101010";
+        ctx.beginPath(); ctx.arc(x + 8, y + 24, 5, 0, Math.PI * 2); ctx.arc(x + w - 8, y + 24, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (item.kind === "railing") {   // a fire-escape railing standing on a ledge (x, y = the ledge's top-left)
+        ctx.fillStyle = "#3a4152"; ctx.globalAlpha = 0.95;
+        for (let px = x + 1; px < x + w - 1; px += 10) ctx.fillRect(px, y - 13, 2, 13);
+        ctx.fillRect(x, y - 14, w, 2);
+      } else if (item.kind === "tunnel") {   // a lit tunnel: dark walls, ceiling lights, a yellow safety line on the floor
+        ctx.fillStyle = "#0f1626"; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "#d9c14a"; ctx.globalAlpha = 0.55; ctx.fillRect(x, y + h - 4, w, 3);
+        ctx.fillStyle = "#fff6c8";
+        for (let px = x + 40; px < x + w - 20; px += 90) { ctx.globalAlpha = 0.85; ctx.fillRect(px, y + 2, 18, 4); ctx.globalAlpha = 0.08; ctx.beginPath(); ctx.arc(px + 9, y + 6, 26, 0, Math.PI * 2); ctx.fill(); }
+      } else if (item.kind === "lamp") {   // a street lamp (x, y = where it stands)
+        ctx.fillStyle = "#3a4152"; ctx.fillRect(x - 1, y - h, 3, h); ctx.fillRect(x - 1, y - h, 12, 3);
+        ctx.fillStyle = "#fff0b0"; ctx.globalAlpha = 0.9; ctx.fillRect(x + 6, y - h + 3, 7, 3);
+        ctx.globalAlpha = 0.07; ctx.beginPath(); ctx.arc(x + 9, y - h + 6, 34, 0, Math.PI * 2); ctx.fill();
+      } else if (item.kind === "sign") {   // a small sign on two legs standing at (x, y)
+        ctx.fillStyle = "#3a4152"; ctx.fillRect(x - 20, y - 14, 2, 14); ctx.fillRect(x + 18, y - 14, 2, 14);
+        ctx.fillStyle = item.color || "#1c6b3c"; ctx.fillRect(x - 24, y - 28, 48, 14);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(item.text || "SIGN", x, y - 18);
+      }
+      ctx.restore();
+    }
+  },
     // Which way a spring pushes: 0 = up (the usual), 1 = right, 2 = down, 3 = left.
   springDir(spring) { return [[0, -1], [1, 0], [0, 1], [-1, 0]][(spring.rot || 0) % 4]; },
 
@@ -1047,6 +1125,7 @@ const Level = {
     this.solids = level.solids.map((solid) => ({ ...solid }));
     this.hazards = level.hazards.map((hazard) => ({ ...hazard }));
     this.doors = (level.doors || []).map((door) => ({ ...door }));   // secret trap doors: solid ground until someone drops through
+    this.decor = level.decor || [];
     this.starts = (level.starts || [level.start]).map((spot) => ({ ...spot }));
     this.start = { ...this.starts[this.spawnSlot() % this.starts.length] };
     this.flag = { ...level.flag };
@@ -1156,6 +1235,7 @@ const Level = {
     this.solids = level.solids.map((solid) => ({ ...solid }));
     this.hazards = level.hazards.map((hazard) => ({ ...hazard }));
     this.doors = (level.doors || []).map((door) => ({ ...door }));   // secret trap doors: solid ground until someone drops through
+    this.decor = level.decor || [];
     this.starts = (level.starts || [level.start]).map((spot) => ({ ...spot }));
     this.start = { ...this.starts[this.spawnSlot() % this.starts.length] };
     this.flag = { ...level.flag };
@@ -1190,6 +1270,7 @@ const Level = {
     this.flag = { x: -1000, y: 0, w: TILE, h: TILE * 2 };   // parked off-screen: nothing to finish
     this.solids = [tileRect(0, 17, 32, 1)];
     this.doors = [];
+    this.decor = [];
     let col = 1 + Math.floor(Math.random() * 3);
     while (col < 28) {
       const width = 2 + Math.floor(Math.random() * 3), row = 9 + Math.floor(Math.random() * 6);
@@ -1556,7 +1637,7 @@ const Level = {
     for (let y = 0; y <= this.h; y += TILE) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.w, y); ctx.stroke();
     }
-
+    this.drawDecor(ctx, "back");
     // Solids: blocks with a bright top edge
     for (const s of this.solids) {
       ctx.fillStyle = t.solid;
@@ -1564,6 +1645,7 @@ const Level = {
       ctx.fillStyle = t.solidTop;
       ctx.fillRect(s.x, s.y, s.w, 3);
     }
+    this.drawDecor(ctx, "front");
     // Trap doors: a secret until someone uses one.
     for (const door of this.doors) this.drawDoor(ctx, door, t);
     // The course's moving platforms.
