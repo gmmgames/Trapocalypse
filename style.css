@@ -1469,5 +1469,5 @@ body.in-room #settings-button { top: 12px; left: 12px; bottom: auto; right: auto
 }
 
 @media (pointer: fine) {
-  body.in-round #chat { bottom: 10px; }   /* the ID badge is hidden during a match, so the chat can sit lower */
+  body.in-round #chat { bottom: 9px; }   /* the ID badge is hidden during a match, so the chat can sit lower */
 }
