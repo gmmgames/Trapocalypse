@@ -831,6 +831,37 @@ const LEVELS = [
     doors: [tileRect(16, 12, 1, 1), tileRect(36, 12, 1, 1), tileRect(50, 12, 1, 1)],
     start: { x: 2 * TILE, y: 12 * TILE - 26 },
     flag: tileRect(7, 33, 1, 2),
+  
+  },
+  {
+    // Rooftops above, a street in the middle, and a subway underneath, all running from the left of the map to a flag
+    // on the tallest tower at the far right. Climb the fire escapes, run the street, or take the tunnel and come up by the last tower.
+    name: "Skyline Sprawl",
+    theme: THEMES.storm,
+    cols: 64, rows: 36,
+    solids: [
+      tileRect(57, 9, 3, 1), tileRect(49, 12, 3, 1), tileRect(56, 12, 8, 4), tileRect(22, 13, 3, 1), tileRect(52, 13, 2, 1),
+      tileRect(40, 14, 3, 1), tileRect(46, 14, 2, 2), tileRect(21, 16, 6, 6), tileRect(46, 16, 6, 3), tileRect(54, 16, 10, 1),
+      tileRect(56, 17, 8, 5), tileRect(42, 18, 2, 1), tileRect(18, 19, 2, 1), tileRect(46, 19, 8, 1), tileRect(10, 20, 2, 2),
+      tileRect(30, 20, 2, 1), tileRect(46, 20, 6, 5), tileRect(39, 21, 2, 1), tileRect(7, 22, 2, 1), tileRect(10, 22, 6, 3),
+      tileRect(19, 22, 8, 1), tileRect(54, 22, 10, 1), tileRect(21, 23, 6, 5), tileRect(34, 23, 1, 1), tileRect(56, 23, 8, 6),
+      tileRect(28, 24, 2, 1), tileRect(32, 24, 6, 3), tileRect(4, 25, 2, 1), tileRect(10, 25, 8, 1), tileRect(46, 25, 8, 1),
+      tileRect(10, 26, 6, 2), tileRect(46, 26, 6, 2), tileRect(32, 27, 8, 1), tileRect(44, 27, 1, 1), tileRect(0, 28, 17, 1),
+      tileRect(21, 28, 31, 1), tileRect(0, 29, 5, 2), tileRect(6, 29, 11, 2), tileRect(19, 29, 9, 1), tileRect(29, 29, 11, 2),
+      tileRect(41, 29, 11, 2), tileRect(54, 29, 10, 1), tileRect(21, 30, 7, 1), tileRect(56, 30, 8, 1), tileRect(0, 31, 2, 4),
+      tileRect(8, 31, 1, 1), tileRect(22, 31, 1, 1), tileRect(33, 31, 1, 1), tileRect(45, 31, 1, 1), tileRect(55, 31, 1, 1),
+      tileRect(62, 31, 2, 4), tileRect(17, 32, 2, 1), tileRect(52, 32, 2, 1), tileRect(11, 33, 4, 1), tileRect(25, 33, 4, 1),
+      tileRect(37, 33, 4, 1), tileRect(47, 33, 4, 1), tileRect(57, 33, 4, 1), tileRect(0, 35, 64, 1),
+    ],
+    hazards: [
+      tileRect(58, 11, 1, 1), tileRect(41, 13, 1, 1), tileRect(23, 15, 2, 1), tileRect(49, 15, 1, 1), tileRect(13, 21, 2, 1),
+      tileRect(36, 23, 1, 1), tileRect(8, 27, 1, 1), tileRect(30, 27, 2, 1), tileRect(41, 27, 3, 1), tileRect(6, 34, 1, 1),
+      tileRect(12, 34, 2, 1), tileRect(26, 34, 2, 1), tileRect(32, 34, 1, 1), tileRect(38, 34, 2, 1), tileRect(48, 34, 2, 1),
+      tileRect(58, 34, 2, 1),
+    ],
+    doors: [tileRect(5, 28, 1, 1), tileRect(28, 28, 1, 1), tileRect(40, 28, 1, 1)],
+    start: { x: 2 * TILE, y: 28 * TILE - 26 },
+    flag: tileRect(60, 10, 1, 2),
   },
 ];
 
