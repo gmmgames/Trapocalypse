@@ -1533,7 +1533,7 @@ const Game = {
       return;
     }
     if (message.type === "joined") return;
-    if (message.type === "hello_ok") { document.getElementById("user-id").textContent = message.userId; return; }
+    if (message.type === "hello_ok") { document.getElementById("user-id").textContent = message.userId; document.getElementById("settings-user-id").textContent = message.userId; return; }
     if (message.type === "offline") { if (this.mode === "solo") onlineStatus.textContent = "Not connected to the server. Retrying…"; return; }
     if (message.type === "rooms") { this.renderRooms(message.rooms); return; }
     if (message.type === "invited") { this.showInviteToast(message); return; }
@@ -2496,6 +2496,7 @@ const Game = {
     const running = this.mode === "solo" || this.phase === "run";
     document.body.classList.toggle("in-run", running);
     document.body.classList.toggle("in-room", this.mode === "online" && this.inRoom);   // moves the gear to the top-left
+    document.body.classList.toggle("in-round", this.mode === "online" && this.inRoom && this.phase !== "lobby");   // hides the ID badge during a match
     document.getElementById("touch-controls").classList.toggle("hidden", !running);
     hudClock.textContent = ""; hudClock.classList.remove("urgent"); hudTail.textContent = "";   // only the run branch fills these
     if (this.mode === "online" && this.phase === "lobby") {
@@ -2594,7 +2595,7 @@ document.getElementById("invite-id").addEventListener("keydown", (event) => { if
 document.getElementById("invite-cancel").addEventListener("click", () => Game.hideInvite());
 document.getElementById("invite-join").addEventListener("click", () => Game.acceptInvite());
 document.getElementById("invite-dismiss").addEventListener("click", () => Game.hideInviteToast());
-document.getElementById("user-id").textContent = Network.loadUserId();
+document.getElementById("user-id").textContent = document.getElementById("settings-user-id").textContent = Network.loadUserId();
 Network.ensure().catch(() => {});   // connect right away so invites can find you on the menu
 startRunButton.addEventListener("click", () => {
   if (Game.phase === "build") Game.startPartyRun();

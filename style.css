@@ -901,6 +901,9 @@ button:active:not(:disabled) { transform: scale(0.95); filter: brightness(0.95);
   font-size: 12px;
 }
 
+body.in-round #user-badge { display: none; }   /* out of the way once a match is under way; the ID is in the settings */
+#settings-id { color: #c0c0d8; font-size: 13px; }
+#settings-user-id { color: #ffd23c; letter-spacing: 1px; }
 #user-id { color: #ffd23c; letter-spacing: 1px; font-size: 14px; }
 
 #invite-button {
