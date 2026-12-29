@@ -1465,4 +1465,7 @@ body.in-room #settings-button { top: 12px; left: 12px; bottom: auto; right: auto
   #settings-button { bottom: 86px; }
   #rotate-hint { bottom: 128px; }
   body.in-room #rotate-hint { display: none; }   /* said once on the menu is enough */
+  @media (pointer: fine) {
+  body.in-round #chat { bottom: 20px; }   /* the ID badge is hidden during a match, so the chat can sit lower */
+}
 }
