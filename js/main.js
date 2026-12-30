@@ -2420,41 +2420,38 @@ const Game = {
   // controls have room; the view stops at the edges of the course rather than showing empty space.
   camera() {
     const fit = LEVEL_W / Level.w;
-    const whole = { scale: fit, x: 0, y: 0 };
-    if (this.mode !== "online" || this.phase !== "run") { this._cam = null; return whole; }
+    if (this.mode !== "online" || this.phase !== "run") { this._cam = null; return { scale: fit, x: 0, y: 0 }; }
     // Everyone still running: you (if you are) and the others who are alive and have not reached the flag yet.
     const boxes = [];
     if (Player.alive && !Player.finished) boxes.push({ x: Player.x, y: Player.y, w: Player.w, h: Player.h });
     for (const remote of Object.values(this.remotePlayers)) {
       if (remote.alive && !remote.finished && remote.x !== undefined) boxes.push({ x: remote.x, y: remote.y, w: Player.w, h: Player.h });
     }
-    let target;
-    if (!boxes.length) target = this._cam || whole;   // nobody left running: hold still
-    else {
+    const now = performance.now();
+    // The view is kept as a centre point and a width. A run starts from the whole course, so the camera eases in onto the runners.
+    if (!this._cam) this._cam = { cx: Level.w / 2, cy: Level.h / 2, w: Level.w, t: now, born: now };
+    const cam = this._cam;
+    if (boxes.length) {   // (with nobody left running the view just holds still)
       const left = Math.min(...boxes.map((b) => b.x)), right = Math.max(...boxes.map((b) => b.x + b.w));
       const top = Math.min(...boxes.map((b) => b.y)), bottom = Math.max(...boxes.map((b) => b.y + b.h));
       const aspect = LEVEL_W / LEVEL_H;
       // As wide as it takes to fit everybody (with some room around them), never closer than CAMERA_MIN_VIEW_TILES, never wider than the course.
-      let viewW = Math.max(CAMERA_MIN_VIEW_TILES * TILE, right - left + 2 * CAMERA_PAD_X, (bottom - top + 2 * CAMERA_PAD_Y) * aspect);
-      viewW = Math.min(viewW, Level.w);
-      const viewH = viewW / aspect;
-      target = {
-        scale: LEVEL_W / viewW,
-        x: Math.max(0, Math.min(Level.w - viewW, (left + right) / 2 - viewW / 2)),
-        y: Math.max(0, Math.min(Level.h - viewH, (top + bottom) / 2 - viewH / 2)),
-      };
+      const wantW = Math.min(Level.w, Math.max(CAMERA_MIN_VIEW_TILES * TILE, right - left + 2 * CAMERA_PAD_X, (bottom - top + 2 * CAMERA_PAD_Y) * aspect));
+      // Glide toward it. The zoom changes more slowly than the position, so the view does not pulse as runners move apart or together,
+      // and everything starts gently and speeds up over the first second and a half.
+      const dt = Math.min(0.1, (now - cam.t) / 1000), ease = Math.min(1, (now - cam.born) / 1500);
+      const move = 1 - Math.exp(-dt * (1.2 + 2.0 * ease)), zoom = 1 - Math.exp(-dt * (0.9 + 1.3 * ease));
+      cam.cx += ((left + right) / 2 - cam.cx) * move;
+      cam.cy += ((top + bottom) / 2 - cam.cy) * move;
+      cam.w = Math.exp(Math.log(cam.w) + (Math.log(wantW) - Math.log(cam.w)) * zoom);
     }
-    // Glide toward the target instead of jumping, so the view never snaps around.
-    const now = performance.now();
-    if (!this._cam) this._cam = { scale: target.scale, x: target.x, y: target.y, t: now };
-    const k = 1 - Math.exp(-Math.min(0.1, (now - this._cam.t) / 1000) * 5);
-    this._cam = {
-      scale: this._cam.scale + (target.scale - this._cam.scale) * k,
-      x: this._cam.x + (target.x - this._cam.x) * k,
-      y: this._cam.y + (target.y - this._cam.y) * k,
-      t: now,
+    cam.t = now;
+    const viewH = cam.w / (LEVEL_W / LEVEL_H);
+    return {
+      scale: LEVEL_W / cam.w,
+      x: Math.max(0, Math.min(Level.w - cam.w, cam.cx - cam.w / 2)),
+      y: Math.max(0, Math.min(Level.h - viewH, cam.cy - viewH / 2)),
     };
-    return this._cam;
   },
 
   draw() {
