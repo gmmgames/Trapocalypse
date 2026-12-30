@@ -70,6 +70,7 @@ const chatLog = document.getElementById("chat-log");
 const chatInput = document.getElementById("chat-input");
 const settingsPanel = document.getElementById("settings");
 const chatFilterToggle = document.getElementById("chat-filter");
+const cameraZoomToggle = document.getElementById("camera-zoom");
 const soundsToggle = document.getElementById("sounds-toggle");
 const settingsBackToLobby = document.getElementById("settings-back-to-lobby");
 const settingsNote = document.getElementById("settings-note");
@@ -1090,17 +1091,24 @@ const Game = {
   // --- settings and chat ---
   // The chat filter is a per-player choice, remembered in this browser.
   chatFilterOn: true,
+  cameraZoomOn: true,   // the run camera frames the runners (turn off for the plain whole-course view)
   loadPreferences() {
     try {
       this.chatFilterOn = localStorage.getItem("trapocalypse.chatFilter") !== "off";
+      this.cameraZoomOn = localStorage.getItem("trapocalypse.cameraZoom") !== "off";
       Sfx.muted = localStorage.getItem("trapocalypse.sounds") === "off";
     } catch (error) { /* private mode etc. */ }
     chatFilterToggle.checked = this.chatFilterOn;
+    cameraZoomToggle.checked = this.cameraZoomOn;
     soundsToggle.checked = !Sfx.muted;
   },
   setChatFilter(on) {
     this.chatFilterOn = on;
     try { localStorage.setItem("trapocalypse.chatFilter", on ? "on" : "off"); } catch (error) { /* ignore */ }
+  },
+  setCameraZoom(on) {
+    this.cameraZoomOn = on;
+    try { localStorage.setItem("trapocalypse.cameraZoom", on ? "on" : "off"); } catch (error) { /* ignore */ }
   },
   setSounds(on) {
     Sfx.muted = !on;
@@ -2420,6 +2428,16 @@ const Game = {
   // controls have room; the view stops at the edges of the course rather than showing empty space.
   camera() {
     const fit = LEVEL_W / Level.w;
+    if (!this.cameraZoomOn) {   // the plain view: the whole course (on a phone, a close-up of your own runner while running)
+      this._cam = null;
+      if (!(COARSE_POINTER.matches && this.mode === "online" && this.phase === "run")) return { scale: fit, x: 0, y: 0 };
+      const scale = Math.max(fit, LEVEL_W / (PHONE_VIEW_TILES * TILE)), viewW = LEVEL_W / scale, viewH = LEVEL_H / scale;
+      return {
+        scale,
+        x: Math.max(0, Math.min(Level.w - viewW, Player.x + Player.w / 2 - viewW / 2)),
+        y: Math.max(0, Math.min(Level.h - viewH, Player.y + Player.h / 2 - viewH / 2)),
+      };
+    }
     if (this.mode !== "online" || this.phase !== "run") { this._cam = null; return { scale: fit, x: 0, y: 0 }; }
     // Everyone still running: you (if you are) and the others who are alive and have not reached the flag yet.
     const boxes = [];
@@ -2698,6 +2716,7 @@ document.getElementById("settings-button").addEventListener("click", () => Game.
 document.getElementById("settings-close").addEventListener("click", () => Game.hideSettings());
 settingsPanel.addEventListener("click", (event) => { if (event.target === settingsPanel) Game.hideSettings(); });
 chatFilterToggle.addEventListener("change", () => Game.setChatFilter(chatFilterToggle.checked));
+cameraZoomToggle.addEventListener("change", () => Game.setCameraZoom(cameraZoomToggle.checked));
 soundsToggle.addEventListener("change", () => Game.setSounds(soundsToggle.checked));
 settingsBackToLobby.addEventListener("click", () => { Network.send({ type: "back_to_lobby" }); Game.hideSettings(); });
 chatInput.addEventListener("keydown", (event) => {
