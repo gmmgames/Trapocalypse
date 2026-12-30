@@ -893,6 +893,60 @@ const LEVELS = [
     start: { x: 2 * TILE, y: 28 * TILE - 26 },
     flag: tileRect(60, 10, 1, 2),
   },
+  {
+    // All underground: chambers joined by shafts, ladders and trap doors, thorns on the floors, stalactites overhead and
+    // crystals glowing in the dark. Start at the top left, and the flag is deep in the far right: the long way down is a zigzag, with a few secret doors to skip ahead.
+    name: "Crystal Caverns",
+    theme: THEMES.aurora,
+    cols: 64, rows: 36,
+    solids: [
+      tileRect(0, 0, 64, 3), tileRect(0, 3, 27, 1), tileRect(46, 3, 18, 7), tileRect(0, 4, 2, 5), tileRect(6, 4, 1, 1),
+      tileRect(12, 4, 1, 1), tileRect(15, 4, 12, 1), tileRect(20, 5, 1, 1), tileRect(24, 5, 1, 1), tileRect(35, 5, 3, 1),
+      tileRect(4, 6, 3, 1), tileRect(11, 6, 2, 1), tileRect(40, 6, 3, 1), tileRect(17, 7, 4, 1), tileRect(22, 7, 4, 1),
+      tileRect(30, 7, 3, 1), tileRect(0, 9, 14, 2), tileRect(18, 9, 9, 1), tileRect(18, 10, 22, 1), tileRect(44, 10, 20, 5),
+      tileRect(0, 11, 16, 1), tileRect(18, 11, 6, 3), tileRect(25, 11, 15, 4), tileRect(0, 12, 14, 3), tileRect(16, 14, 8, 1),
+      tileRect(0, 15, 4, 5), tileRect(10, 15, 1, 1), tileRect(14, 15, 1, 1), tileRect(22, 15, 1, 1), tileRect(26, 15, 1, 1),
+      tileRect(33, 15, 1, 1), tileRect(47, 15, 1, 1), tileRect(50, 15, 14, 5), tileRect(14, 17, 2, 1), tileRect(22, 17, 3, 1),
+      tileRect(17, 18, 4, 1), tileRect(27, 18, 5, 1), tileRect(35, 18, 4, 1), tileRect(0, 20, 6, 5), tileRect(10, 20, 54, 1),
+      tileRect(10, 21, 35, 4), tileRect(48, 21, 16, 5), tileRect(0, 25, 2, 5), tileRect(8, 25, 1, 1), tileRect(16, 25, 1, 1),
+      tileRect(25, 25, 1, 1), tileRect(31, 25, 1, 1), tileRect(35, 25, 10, 1), tileRect(38, 26, 1, 1), tileRect(44, 26, 1, 1),
+      tileRect(50, 26, 1, 1), tileRect(56, 26, 1, 1), tileRect(62, 26, 2, 4), tileRect(11, 28, 4, 1), tileRect(19, 28, 4, 1),
+      tileRect(27, 28, 5, 1), tileRect(39, 28, 4, 1), tileRect(45, 28, 5, 1), tileRect(52, 28, 4, 1), tileRect(58, 28, 2, 2),
+      tileRect(0, 30, 64, 6),
+    ],
+    hazards: [
+      tileRect(36, 4, 1, 1), tileRect(9, 8, 2, 1), tileRect(18, 8, 2, 1), tileRect(23, 8, 2, 1), tileRect(29, 9, 1, 1),
+      tileRect(34, 9, 3, 1), tileRect(44, 9, 1, 1), tileRect(8, 19, 2, 1), tileRect(18, 19, 2, 1), tileRect(28, 19, 3, 1),
+      tileRect(36, 19, 2, 1), tileRect(44, 19, 2, 1), tileRect(12, 29, 2, 1), tileRect(20, 29, 2, 1), tileRect(28, 29, 3, 1),
+      tileRect(40, 29, 2, 1), tileRect(46, 29, 3, 1), tileRect(53, 29, 2, 1),
+    ],
+    movers: [
+      { ...tileRect(33, 7, 3, 1), dx: 60, dy: 0, period: 3 },
+    ],
+    doors: [tileRect(24, 10, 1, 1), tileRect(46, 20, 1, 1)],
+    decor: [
+      { kind: "crystal", x: 150, y: 270, color: "#7df9ff" },
+      { kind: "crystal", x: 405, y: 270, color: "#ff8cf0" },
+      { kind: "crystal", x: 495, y: 270, color: "#9d8cff" },
+      { kind: "crystal", x: 840, y: 300, color: "#8cffb0" },
+      { kind: "crystal", x: 1335, y: 300, color: "#7df9ff" },
+      { kind: "crystal", x: 195, y: 600, color: "#ff8cf0" },
+      { kind: "crystal", x: 375, y: 600, color: "#9d8cff" },
+      { kind: "crystal", x: 735, y: 600, color: "#8cffb0" },
+      { kind: "crystal", x: 1275, y: 600, color: "#7df9ff" },
+      { kind: "crystal", x: 1455, y: 600, color: "#ff8cf0" },
+      { kind: "crystal", x: 135, y: 900, color: "#9d8cff" },
+      { kind: "crystal", x: 495, y: 900, color: "#8cffb0" },
+      { kind: "crystal", x: 735, y: 900, color: "#7df9ff" },
+      { kind: "crystal", x: 1005, y: 900, color: "#ff8cf0" },
+      { kind: "crystal", x: 1125, y: 900, color: "#9d8cff" },
+      { kind: "crystal", x: 1305, y: 900, color: "#8cffb0" },
+      { kind: "crystal", x: 1485, y: 900, color: "#7df9ff" },
+      { kind: "crystal", x: 1695, y: 900, color: "#ff8cf0" },
+    ],
+    start: { x: 3 * TILE, y: 9 * TILE - 26 },
+    flag: tileRect(61, 28, 1, 2),
+  },
 ];
 
 const Level = {
@@ -935,6 +989,15 @@ const Level = {
         ctx.fillStyle = "#3a4152"; ctx.fillRect(x - 1, y - h, 3, h); ctx.fillRect(x - 1, y - h, 12, 3);
         ctx.fillStyle = "#fff0b0"; ctx.globalAlpha = 0.9; ctx.fillRect(x + 6, y - h + 3, 7, 3);
         ctx.globalAlpha = 0.07; ctx.beginPath(); ctx.arc(x + 9, y - h + 6, 34, 0, Math.PI * 2); ctx.fill();
+      } else if (item.kind === "crystal") {   // a cluster of glowing crystals standing at (x, y)
+        const tint = item.color || "#7df9ff";
+        for (const [dx, tall, half] of [[-8, 16, 5], [0, 25, 6], [8, 13, 5]]) {
+          ctx.fillStyle = tint; ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.moveTo(x + dx - half, y); ctx.lineTo(x + dx, y - tall); ctx.lineTo(x + dx + half, y); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.35;
+          ctx.beginPath(); ctx.moveTo(x + dx, y - tall); ctx.lineTo(x + dx + half, y); ctx.lineTo(x + dx, y); ctx.closePath(); ctx.fill();
+      }
+        ctx.fillStyle = tint; ctx.globalAlpha = 0.07; ctx.beginPath(); ctx.arc(x, y - 10, 30, 0, Math.PI * 2); ctx.fill();
       } else if (item.kind === "sign") {   // a small sign on two legs standing at (x, y)
         ctx.fillStyle = "#3a4152"; ctx.fillRect(x - 20, y - 14, 2, 14); ctx.fillRect(x + 18, y - 14, 2, 14);
         ctx.fillStyle = item.color || "#1c6b3c"; ctx.fillRect(x - 24, y - 28, 48, 14);
