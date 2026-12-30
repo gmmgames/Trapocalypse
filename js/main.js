@@ -119,6 +119,8 @@ const PICKUPS = ["portal", "heart", "bat", "buckler", "boots", "feather", "speed
 const MAX_CARRIED = 3;   // pickups you may collect in a round, however many of each
 const COARSE_POINTER = matchMedia("(pointer: coarse)");   // a finger, not a mouse
 const PHONE_VIEW_TILES = 20;   // how much of a course a phone shows while you are running
+const CAMERA_MIN_VIEW_TILES = 20;   // the closest the run camera zooms in (when one runner is left), in tiles across
+const CAMERA_PAD_X = 150, CAMERA_PAD_Y = 100;   // room kept around the runners, in pixels
 const BAT_REACH = 46;   // how far in front of you a swing reaches
 // Random round events: a title for the warning and one line on what changes.
 const EVENT_INFO = {
@@ -2418,14 +2420,41 @@ const Game = {
   // controls have room; the view stops at the edges of the course rather than showing empty space.
   camera() {
     const fit = LEVEL_W / Level.w;
-    if (!(COARSE_POINTER.matches && this.mode === "online" && this.phase === "run")) return { scale: fit, x: 0, y: 0 };
-    const scale = Math.max(fit, LEVEL_W / (PHONE_VIEW_TILES * TILE));
-    const viewW = LEVEL_W / scale, viewH = LEVEL_H / scale;
-    return {
-      scale,
-      x: Math.max(0, Math.min(Level.w - viewW, Player.x + Player.w / 2 - viewW / 2)),
-      y: Math.max(0, Math.min(Level.h - viewH, Player.y + Player.h / 2 - viewH / 2)),
+    const whole = { scale: fit, x: 0, y: 0 };
+    if (this.mode !== "online" || this.phase !== "run") { this._cam = null; return whole; }
+    // Everyone still running: you (if you are) and the others who are alive and have not reached the flag yet.
+    const boxes = [];
+    if (Player.alive && !Player.finished) boxes.push({ x: Player.x, y: Player.y, w: Player.w, h: Player.h });
+    for (const remote of Object.values(this.remotePlayers)) {
+      if (remote.alive && !remote.finished && remote.x !== undefined) boxes.push({ x: remote.x, y: remote.y, w: Player.w, h: Player.h });
+    }
+    let target;
+    if (!boxes.length) target = this._cam || whole;   // nobody left running: hold still
+    else {
+      const left = Math.min(...boxes.map((b) => b.x)), right = Math.max(...boxes.map((b) => b.x + b.w));
+      const top = Math.min(...boxes.map((b) => b.y)), bottom = Math.max(...boxes.map((b) => b.y + b.h));
+      const aspect = LEVEL_W / LEVEL_H;
+      // As wide as it takes to fit everybody (with some room around them), never closer than CAMERA_MIN_VIEW_TILES, never wider than the course.
+      let viewW = Math.max(CAMERA_MIN_VIEW_TILES * TILE, right - left + 2 * CAMERA_PAD_X, (bottom - top + 2 * CAMERA_PAD_Y) * aspect);
+      viewW = Math.min(viewW, Level.w);
+      const viewH = viewW / aspect;
+      target = {
+        scale: LEVEL_W / viewW,
+        x: Math.max(0, Math.min(Level.w - viewW, (left + right) / 2 - viewW / 2)),
+        y: Math.max(0, Math.min(Level.h - viewH, (top + bottom) / 2 - viewH / 2)),
+      };
+    }
+    // Glide toward the target instead of jumping, so the view never snaps around.
+    const now = performance.now();
+    if (!this._cam) this._cam = { scale: target.scale, x: target.x, y: target.y, t: now };
+    const k = 1 - Math.exp(-Math.min(0.1, (now - this._cam.t) / 1000) * 5);
+    this._cam = {
+      scale: this._cam.scale + (target.scale - this._cam.scale) * k,
+      x: this._cam.x + (target.x - this._cam.x) * k,
+      y: this._cam.y + (target.y - this._cam.y) * k,
+      t: now,
     };
+    return this._cam;
   },
 
   draw() {
