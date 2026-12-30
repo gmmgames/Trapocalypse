@@ -119,7 +119,7 @@ const PICKUPS = ["portal", "heart", "bat", "buckler", "boots", "feather", "speed
 const MAX_CARRIED = 3;   // pickups you may collect in a round, however many of each
 const COARSE_POINTER = matchMedia("(pointer: coarse)");   // a finger, not a mouse
 const PHONE_VIEW_TILES = 20;   // how much of a course a phone shows while you are running
-const CAMERA_MIN_VIEW_TILES = 20;   // the closest the run camera zooms in (when one runner is left), in tiles across
+const CAMERA_MIN_VIEW_TILES = 40;   // the closest the run camera zooms in (when one runner is left), in tiles across
 const CAMERA_PAD_X = 150, CAMERA_PAD_Y = 100;   // room kept around the runners, in pixels
 const BAT_REACH = 46;   // how far in front of you a swing reaches
 // Random round events: a title for the warning and one line on what changes.
