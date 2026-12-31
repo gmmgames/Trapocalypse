@@ -1008,9 +1008,10 @@ const Game = {
       else if (this.pick === "longspike" || this.pick === "spike" || this.pick === "decoy") Level.drawSpikesRotated(ctx, { x, y, ...size, rot: this.rotation }, Level.theme);
       else {
         // Other icons turn with the rotation too (a mover's chevrons show which way it will slide).
+        ctx.save();
         ctx.translate(x + TILE / 2, y + TILE / 2); ctx.rotate((this.rotation * Math.PI) / 2); ctx.translate(-TILE / 2, -TILE / 2);
         Level.drawItemIcon(ctx, this.pick);
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.restore();
       }
     }
     const ghostW = this.itemSize().w, ghostH = this.itemSize().h;
