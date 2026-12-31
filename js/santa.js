@@ -22,6 +22,7 @@ const Santa = {
   _runKey: null,
   _presents: new Map(),
   _jingled: new Set(),
+  _skipped: new Set(),   // presents that found nowhere sensible to land (they are simply not dropped)
 
   active() { return typeof Game !== "undefined" && Game.event === "santa" && Game.phase === "run" && Game._runStartedAt > 0; },
   clock() { return (performance.now() - Game._runStartedAt) / 1000; },
@@ -46,16 +47,21 @@ const Santa = {
       const probe = { ...present, minY }, use = solids.filter((b) => b.y >= minY);
       for (let n = 0; n < 480; n++) {   // up to eight seconds of falling
         Physics.moveAndCollide(probe, use, this.STEP);
-        if (probe.onGround) return minY;
+        if (probe.onGround) {
+          // Only a spot with open air around it counts: not the inside of solid rock, where nobody could ever reach it.
+          const air = { x: probe.x - 6, y: probe.y - 30, w: probe.w + 12, h: probe.h + 30 };
+          if (!solids.some((b) => Physics.overlaps(air, b))) return minY;
+          break;   // that landing is buried: try another height
+        }
         if (probe.y > Level.h + 60) break;
       }
     }
-    return -1;
+    return null;   // nowhere good: this present is not dropped
   },
 
   update() {
     if (!this.active()) return;
-    if (this._runKey !== Game._runStartedAt) { this._runKey = Game._runStartedAt; this._presents.clear(); this._jingled.clear(); }
+    if (this._runKey !== Game._runStartedAt) { this._runKey = Game._runStartedAt; this._presents.clear(); this._jingled.clear(); this._skipped.clear(); }
     const t = this.clock();
     const solids = Level.solids.concat(Level.solidHazards());
     // Hand out the presents whose moment has come.
@@ -67,7 +73,7 @@ const Santa = {
       }
       for (let i = 0; i < this.DROPS; i++) {
         const key = k * 10 + i;
-        if (this._presents.has(key)) continue;
+        if (this._presents.has(key) || this._skipped.has(key)) continue;
         const fraction = 0.11 + 0.78 * ((i + 0.15 + 0.7 * Level.rand01(this.seed() + k * 31 + i, 7)) / this.DROPS);
         const td = this.FIRST_PASS + k * this.PASS_GAP + fraction * this.CROSS;
         if (t < td) continue;
@@ -77,6 +83,7 @@ const Santa = {
           td, simT: 0, landedAt: null, exploded: false, boomT: 0, checked: false, gone: false, color: this.COLORS[(k + i) % 4], minY: -1,
         };
         present.minY = this.chooseLevel(present, k, i, solids);
+        if (present.minY === null) { this._skipped.add(key); continue; }
         this._presents.set(key, present);
       }
     }
