@@ -71,6 +71,7 @@ const chatInput = document.getElementById("chat-input");
 const settingsPanel = document.getElementById("settings");
 const chatFilterToggle = document.getElementById("chat-filter");
 const cameraZoomToggle = document.getElementById("camera-zoom");
+const spectateBanner = document.getElementById("spectate-banner");
 const soundsToggle = document.getElementById("sounds-toggle");
 const settingsBackToLobby = document.getElementById("settings-back-to-lobby");
 const settingsNote = document.getElementById("settings-note");
@@ -537,6 +538,31 @@ const Game = {
   amSpectating() {
     const me = this.players.find((player) => player.id === Network.id);
     return Boolean(me && me.status === "out" && this.phase !== "lobby" && this.phase !== "vote");
+  },
+    // --- spectating: my own run is over (dead, finished) or I am sitting this round out ---
+  isWatching() {
+    return this.mode === "online" && this.phase === "run" && (this.amSpectating() || !Player.alive || Player.finished);
+  },
+  // The runners that can still be followed, in a steady order.
+  watchList() {
+    return Object.entries(this.remotePlayers)
+      .filter(([, remote]) => remote.alive && !remote.finished && remote.x !== undefined)
+      .sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "") || (a[0] < b[0] ? -1 : 1))
+      .map(([id]) => id);
+  },
+  // Next (1) or previous (-1) runner. Past the last one comes the group view again.
+  cycleWatch(step) {
+    const options = [null, ...this.watchList()];
+    const at = Math.max(0, options.indexOf(this.watching));
+    this.watching = options[(at + step + options.length) % options.length];
+  },
+  updateSpectateBanner() {
+    if (!this.isWatching()) { this.watching = null; spectateBanner.classList.add("hidden"); return; }
+    if (this.watching && !this.watchList().includes(this.watching)) this.watching = null;   // the one I was following is out or done
+    const who = this.watching ? this.remotePlayers[this.watching].name : "everyone";
+    const text = `Spectating ${who}  ·  Tab or ← → to switch  ·  Esc: everyone`;
+    if (spectateBanner.textContent !== text) spectateBanner.textContent = text;
+    spectateBanner.classList.remove("hidden");
   },
   canResetMe() { return this.mode === "online" && this.phase === "run" && Player.alive && !Player.finished; },
   resetCharacter() {
@@ -1092,6 +1118,7 @@ const Game = {
   // The chat filter is a per-player choice, remembered in this browser.
   chatFilterOn: true,
   cameraZoomOn: true,   // the run camera frames the runners (turn off for the plain whole-course view)
+  watching: null,   // the runner a spectator is following (null: the whole group)
   loadPreferences() {
     try {
       this.chatFilterOn = localStorage.getItem("trapocalypse.chatFilter") !== "off";
@@ -2441,8 +2468,10 @@ const Game = {
     if (this.mode !== "online" || this.phase !== "run") { this._cam = null; return { scale: fit, x: 0, y: 0 }; }
     // Everyone still running: you (if you are) and the others who are alive and have not reached the flag yet.
     const boxes = [];
-    if (Player.alive && !Player.finished) boxes.push({ x: Player.x, y: Player.y, w: Player.w, h: Player.h });
-    for (const remote of Object.values(this.remotePlayers)) {
+    const followed = this.isWatching() ? this.watching : null;   // a spectator can follow one runner
+    if (Player.alive && !Player.finished && !this.amSpectating()) boxes.push({ x: Player.x, y: Player.y, w: Player.w, h: Player.h });
+    for (const [id, remote] of Object.entries(this.remotePlayers)) {
+      if (followed && id !== followed) continue;
       if (remote.alive && !remote.finished && remote.x !== undefined) boxes.push({ x: remote.x, y: remote.y, w: Player.w, h: Player.h });
     }
     const now = performance.now();
@@ -2477,6 +2506,7 @@ const Game = {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     if (this.event === "quake" && this.phase === "run") ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);   // the earthquake
+    this.updateSpectateBanner();
     const cam = this.camera();   // the whole course, or a phone's close-up of your runner
     ctx.scale(cam.scale, cam.scale);
     ctx.translate(-cam.x, -cam.y);
@@ -2813,3 +2843,13 @@ Game.start();
   if (skip) finish();
   else setTimeout(finish, 2400);   // 0.6s pop + a good look at the big logo, then the slide begins
 })();
+
+// Spectating: Tab or the arrow keys switch between the runners still going, Esc goes back to the whole group,
+// and tapping the banner switches on a phone.
+window.addEventListener("keydown", (event) => {
+  if (!Game.isWatching() || event.target.matches("input, textarea, select")) return;
+  if (event.key === "Tab" || event.key === "ArrowRight") { Game.cycleWatch(1); event.preventDefault(); }
+  else if (event.key === "ArrowLeft") { Game.cycleWatch(-1); event.preventDefault(); }
+  else if (event.key === "Escape") Game.watching = null;
+});
+spectateBanner.addEventListener("click", () => Game.cycleWatch(1));
