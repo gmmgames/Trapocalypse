@@ -560,9 +560,27 @@ const Game = {
     if (!this.isWatching()) { this.watching = null; spectateBanner.classList.add("hidden"); return; }
     if (this.watching && !this.watchList().includes(this.watching)) this.watching = null;   // the one I was following is out or done
     const who = this.watching ? this.remotePlayers[this.watching].name : "everyone";
-    const text = `Spectating ${who}  ·  Tab or ← → to switch  ·  Esc: everyone`;
-    if (spectateBanner.textContent !== text) spectateBanner.textContent = text;
+    const player = this.watching ? this.players.find((item) => item.id === this.watching) : null;
+    const key = `${who}|${player ? player.color : ""}`;
+    if (spectateBanner.dataset.key !== key) {   // rebuilt only when the name changes
+      spectateBanner.dataset.key = key;
+      const label = document.createElement("span"); label.textContent = "SPECTATING";
+      const name = document.createElement("b"); name.textContent = who;
+      if (player && typeof player.color === "string") name.style.color = player.color;
+      const hint = document.createElement("small"); hint.textContent = "Tab or ← → to switch  ·  Esc: everyone";
+      spectateBanner.replaceChildren(label, name, hint);
+    }
     spectateBanner.classList.remove("hidden");
+  },
+  // A bobbing arrow over the runner a spectator is following.
+  drawWatchMarker() {
+    const remote = this.isWatching() && this.watching && this.remotePlayers[this.watching];
+    if (!remote || remote.x === undefined) return;
+    const x = remote.x + Player.w / 2, y = remote.y - 30 + Math.sin(performance.now() / 180) * 3;
+    ctx.save();
+    ctx.fillStyle = "#ffd23c"; ctx.strokeStyle = "#101010"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 7, y - 8); ctx.lineTo(x + 7, y - 8); ctx.lineTo(x, y + 2); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.restore();
   },
   canResetMe() { return this.mode === "online" && this.phase === "run" && Player.alive && !Player.finished; },
   resetCharacter() {
@@ -2512,6 +2530,7 @@ const Game = {
     ctx.translate(-cam.x, -cam.y);
     Level.draw(ctx);
     Santa.draw(ctx);
+    this.drawWatchMarker();
     Fireworks.draw(ctx);
     Dust.draw(ctx);   // under the runners, over the ground
 
