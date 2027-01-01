@@ -72,6 +72,7 @@ const settingsPanel = document.getElementById("settings");
 const chatFilterToggle = document.getElementById("chat-filter");
 const cameraZoomToggle = document.getElementById("camera-zoom");
 const spectateBanner = document.getElementById("spectate-banner") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "spectate-banner", className: "hidden" });   // made here if the page does not have it
+const requestRow = document.getElementById("request-row"), requestSelect = document.getElementById("request-course"), mapRequestsBox = document.getElementById("map-requests");
 const soundsToggle = document.getElementById("sounds-toggle");
 const settingsBackToLobby = document.getElementById("settings-back-to-lobby");
 const settingsNote = document.getElementById("settings-note");
@@ -429,6 +430,7 @@ const Game = {
     if (others.some((player) => player.id === chosen)) kickTarget.value = chosen;
     startMatchButton.classList.toggle("hidden", !isHost || this.players.length < 2);
     document.getElementById("add-courses").classList.toggle("hidden", !isHost || Editor.saved().length === 0);
+    this.renderMapRequests(isHost);
     document.getElementById("reset-room").classList.toggle("hidden", !isHost);
     document.getElementById("test-match").classList.toggle("hidden", !isHost);   // the host can test alone or with others
     if (!isHost) lobbyNote.textContent = "Waiting for the host to start";
@@ -581,6 +583,28 @@ const Game = {
     ctx.fillStyle = "#ffd23c"; ctx.strokeStyle = "#101010"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x - 7, y - 8); ctx.lineTo(x + 7, y - 8); ctx.lineTo(x, y + 2); ctx.closePath(); ctx.stroke(); ctx.fill();
     ctx.restore();
+  },
+  // Players can send one of their saved maps to the host; the host accepts or declines each request.
+  renderMapRequests(isHost) {
+    const saved = Editor.saved();
+    requestRow.classList.toggle("hidden", isHost || saved.length === 0);
+    if (!isHost) {
+      const chosen = requestSelect.value;
+      requestSelect.replaceChildren(...saved.map((course) => { const option = document.createElement("option"); option.value = course.name; option.textContent = course.name; return option; }));
+      if (saved.some((course) => course.name === chosen)) requestSelect.value = chosen;
+    }
+    const requests = isHost ? (this.mapRequests || []) : [];
+    mapRequestsBox.classList.toggle("hidden", requests.length === 0);
+    mapRequestsBox.replaceChildren(...requests.map((request) => {
+      const row = document.createElement("div"); row.className = "map-request";
+      const text = document.createElement("span"); text.textContent = `${request.fromName} wants to add "${request.name}" (${request.cols} × ${request.rows})`;
+      const accept = document.createElement("button"); accept.type = "button"; accept.textContent = "Accept";
+      accept.addEventListener("click", () => Network.send({ type: "course_decision", id: request.id, accept: true }));
+      const decline = document.createElement("button"); decline.type = "button"; decline.textContent = "Decline";
+      decline.addEventListener("click", () => Network.send({ type: "course_decision", id: request.id, accept: false }));
+      row.append(text, accept, decline);
+      return row;
+    }));
   },
   canResetMe() { return this.mode === "online" && this.phase === "run" && Player.alive && !Player.finished; },
   resetCharacter() {
@@ -1511,6 +1535,7 @@ const Game = {
   // someone joins or leaves, or a new round begins.
   applyRoomState(message) {
     // The room's course list: built-ins plus whatever custom courses the host added.
+    this.mapRequests = message.mapRequests || [];   // maps players have asked the host to add
     const custom = message.customLevels || [];
     if (JSON.stringify(custom) !== JSON.stringify(this.customLevels || [])) {
       this.customLevels = custom;
@@ -2712,6 +2737,10 @@ document.getElementById("test-course").addEventListener("change", (event) => { N
 document.getElementById("reset-me").addEventListener("click", () => { Game.resetCharacter(); Game.hideSettings(); });
 document.getElementById("reset-room").addEventListener("click", () => { if (window.confirm("Reset the room? Everyone's score goes to zero and the settings go back to normal.")) Network.send({ type: "reset_room" }); });
 document.getElementById("add-courses").addEventListener("click", () => Network.send({ type: "custom_levels", levels: Editor.saved() }));
+document.getElementById("request-send").addEventListener("click", () => {
+  const level = Editor.saved().find((course) => course.name === requestSelect.value);
+  if (level) Network.send({ type: "submit_course", level });
+});
 document.getElementById("kick-button").addEventListener("click", () => Network.send({ type: "kick", playerId: document.getElementById("kick-target").value }));
 document.getElementById("ban-button").addEventListener("click", () => Network.send({ type: "ban", playerId: document.getElementById("kick-target").value, minutes: document.getElementById("ban-length").value }));
 backToLobbyButton.addEventListener("click", () => Network.send({ type: "back_to_lobby" }));

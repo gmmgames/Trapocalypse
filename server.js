@@ -156,6 +156,7 @@ function snapshot(room) {
     offer: room.offer || [],
     testMatch: Boolean(room.testMatch),
     customLevels: room.customLevels || [],
+    mapRequests: (room.mapRequests || []).map((r) => ({ id: r.id, fromName: r.fromName, name: r.level.name, cols: r.level.cols, rows: r.level.rows })),
     buildSecondsLeft: room.phase === "build" && room.buildEndsAt ? Math.max(0, (room.buildEndsAt - Date.now()) / 1000) : null,
     buildStage: room.phase === "build" ? room.buildStage || "pick" : null,
     traps: room.traps,
@@ -872,12 +873,46 @@ webSocketServer.on("connection", (socket) => {
 
     if (message.type === "leave_room") { removePlayer(socket); return; }
 
+        // A player asks the host to add one of their custom courses to the room (lobby only). The host accepts or declines.
+    if (message.type === "submit_course") {
+      if (player.id === room.hostId) { send(socket, { type: "error", message: "You are the host: use Add my custom courses." }); return; }
+      if (room.phase !== "lobby") { send(socket, { type: "error", message: "Maps can be sent in the lobby." }); return; }
+      const level = cleanCustomLevel(message.level);
+      if (!level) { send(socket, { type: "error", message: "That map is not valid." }); return; }
+      room.mapRequests = (room.mapRequests || []).filter((r) => !(r.from === player.id && r.level.name === level.name));   // sending the same name again replaces it
+      if (room.mapRequests.filter((r) => r.from === player.id).length >= 2) { send(socket, { type: "error", message: "You already have 2 maps waiting for the host." }); return; }
+      if (room.mapRequests.length >= 10) { send(socket, { type: "error", message: "The host has too many requests waiting." }); return; }
+      room.mapRequests.push({ id: crypto.randomUUID(), from: player.id, fromName: player.name, level });
+      broadcast(room, snapshot(room));
+      send(socket, { type: "notice", message: `Sent "${level.name}" to the host.` });
+      const host = room.players.get(room.hostId);
+      if (host) send(host.socket, { type: "notice", message: `${player.name} asked to add the map "${level.name}".` });
+      return;
+    }
+    // The host's answer to a request.
+    if (message.type === "course_decision") {
+      if (player.id !== room.hostId) { send(socket, { type: "error", message: "Only the host can decide." }); return; }
+      if (room.phase !== "lobby") { send(socket, { type: "error", message: "Maps can be added in the lobby." }); return; }
+      const request = (room.mapRequests || []).find((r) => r.id === message.id);
+      if (!request) return;
+      if (message.accept && (room.customLevels || []).length >= 8) { send(socket, { type: "error", message: "The room already has 8 custom courses." }); return; }
+      room.mapRequests = room.mapRequests.filter((r) => r !== request);
+      const asker = room.players.get(request.from);
+      if (message.accept) {
+        room.customLevels = (room.customLevels || []).concat({ ...request.level, credit: request.fromName });
+        broadcast(room, { type: "notice", message: `"${request.level.name}" by ${request.fromName} was added to the vote.` });
+      } else if (asker) send(asker.socket, { type: "notice", message: `The host declined "${request.level.name}".` });
+      broadcast(room, snapshot(room));
+      return;
+    }
+    
     // The host adds this browser's saved custom courses to the room (lobby only, up to 8).
     if (message.type === "custom_levels") {
       if (player.id !== room.hostId) { send(socket, { type: "error", message: "Only the host can add courses." }); return; }
       if (room.phase !== "lobby") { send(socket, { type: "error", message: "Courses can be added in the lobby." }); return; }
-      const levels = (Array.isArray(message.levels) ? message.levels : []).slice(0, 8).map(cleanCustomLevel).filter(Boolean);
-      room.customLevels = levels;
+      const kept = (room.customLevels || []).filter((level) => level.credit);   // maps other players sent in (and the host accepted) stay
+      const levels = (Array.isArray(message.levels) ? message.levels : []).slice(0, 8 - kept.length).map(cleanCustomLevel).filter(Boolean);
+      room.customLevels = levels.concat(kept);
       broadcast(room, snapshot(room));
       broadcast(room, { type: "notice", message: levels.length ? `${levels.length} custom course${levels.length === 1 ? "" : "s"} added to the vote.` : "No valid custom courses to add." });
       return;
