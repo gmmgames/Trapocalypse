@@ -783,8 +783,9 @@ const server = http.createServer((request, response) => {
   });
 });
 
-const webSocketServer = new WebSocketServer({ server });
+const webSocketServer = new WebSocketServer({ server, maxPayload: 2 * 1024 * 1024 });
 webSocketServer.on("connection", (socket) => {
+  socket.on("error", () => {});   // a bad message drops that player, not the whole server
   socket.on("message", (raw) => {
     let message;
     try { message = JSON.parse(raw); } catch { return; }
