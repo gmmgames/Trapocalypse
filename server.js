@@ -788,6 +788,7 @@ webSocketServer.on("connection", (socket) => {
   socket.on("message", (raw) => {
     let message;
     try { message = JSON.parse(raw); } catch { return; }
+    if (!message || typeof message !== "object") return;
 
     // First message after connecting: claim your permanent player ID (or get a fresh one
     // if it is malformed or someone else is already using it right now).
