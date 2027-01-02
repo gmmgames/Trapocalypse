@@ -1779,6 +1779,7 @@ const Game = {
       this._stroke = null; this.pencil = 0;    // the pencil is spent once the run starts; the sketches stay for this round
       this.rotation = 0;
       Level.moverEpoch = performance.now();    // everyone's platforms start the run in the same spot
+      for (const item of Level.hazards) if (item.fixed) { item.taken = false; item._claimed = false; }   // course pickups come back
       Level.lavaRising = true;                 // on the Rising Lava course the flood begins now
       this.portal = 0; this._balls = []; this._charge = 0; this.pickups = 0;
       this.bat = false; this._swing = 0; this.buckler = 0; this.revive = 0; this.boots = 0; this.feather = false; this.speedshoes = false;
@@ -2038,6 +2039,7 @@ const Game = {
     Level.updateMovers();   // platforms slide before the runners move, so riders are carried
     if (this.phase === "run" && !this.complete) {
       Player.update(dt);
+      if (this.mode === "solo" && Editor.testing) Editor.testTick();
       if (this.mode === "online") {
         if (this._goTimer > 0) this._goTimer -= dt;
         if (this._eventBanner > 0) this._eventBanner -= dt;

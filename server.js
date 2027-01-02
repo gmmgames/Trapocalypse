@@ -202,7 +202,13 @@ function cleanCustomLevel(raw) {
   const rect = (r) => ({ x: Math.round(Number(r.x)), y: Math.round(Number(r.y)), w: Math.round(Number(r.w)), h: Math.round(Number(r.h)) });
   const inside = (r) => [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H;
   const solids = (Array.isArray(raw.solids) ? raw.solids : []).map(rect);
-  const hazards = (Array.isArray(raw.hazards) ? raw.hazards : []).map(rect);
+  const hazards = (Array.isArray(raw.hazards) ? raw.hazards : []).map((h) => {
+    const piece = rect(h);
+    if (TRAP_KINDS.concat(SOLID_ITEM_KINDS, "longspike").includes(h.kind)) piece.kind = h.kind;
+    if (PICKUP_KINDS.includes(h.kind)) { piece.kind = h.kind; piece.fixed = true; }   // built into the course: back every round
+    if ([1, 2, 3].includes(h.rot)) piece.rot = h.rot;
+    return piece;
+  });
   const movers = (Array.isArray(raw.movers) ? raw.movers : []).map((m) => ({ ...rect(m), dx: Math.round(Number(m.dx) || 0), dy: Math.round(Number(m.dy) || 0), period: Math.min(10, Math.max(1, Number(m.period) || 3)) }));
   const flag = raw.flag ? rect(raw.flag) : null;
   const start = raw.start ? { x: Math.round(Number(raw.start.x)), y: Math.round(Number(raw.start.y)) } : null;
@@ -256,6 +262,7 @@ function trapBlocked(room, trap) {
 function startRun(room) {
   room.phase = "run";
   room.finishOrder = [];
+  room.takenSpots = new Set();   // course pickups grabbed this run
   // In a Final Battle the statuses were already set: tied players run, the rest watch. Anyone
   // sitting the round out (they joined mid-match) keeps watching too.
   if (!room.finalBattle) for (const player of room.players.values()) if (player.status !== "out") player.status = "running";
@@ -1217,12 +1224,16 @@ webSocketServer.on("connection", (socket) => {
     }
     // Teleport Ball: run into the placed orb to pick it up (first come, first served)...
     if (message.type === "pickup" && room.phase === "run" && player.status === "running") {
-      const orb = room.traps.find((trap) => PICKUP_KINDS.includes(trap.kind) && !trap.taken && trap.x === Number(message.x) && trap.y === Number(message.y));
+      const here = (trap) => PICKUP_KINDS.includes(trap.kind) && !trap.taken && trap.x === Number(message.x) && trap.y === Number(message.y);
+      const spot = `${Number(message.x)},${Number(message.y)}`;
+      const built = levelsOf(room)[room.levelIndex].hazards.find((item) => item.fixed && here(item));   // pre-placed in a custom course
+      const orb = room.traps.find(here) || (room.takenSpots.has(spot) ? null : built);
       if (!orb) return;
       // Three is all anyone can carry, so a fourth is left where it lies for somebody else.
       if ((player.pickups || 0) >= MAX_CARRIED) { send(socket, { type: "notice", message: `Your hands are full: ${MAX_CARRIED} items is all you can carry in a round.` }); return; }
       player.pickups = (player.pickups || 0) + 1;
-      orb.taken = true;
+      if (orb === built) room.takenSpots.add(spot);
+      else orb.taken = true;
       if (orb.kind === "portal") player.portal = (player.portal || 0) + 1;   // two balls, two throws
       broadcast(room, { type: "picked_up", x: orb.x, y: orb.y, by: player.id, kind: orb.kind });
       return;

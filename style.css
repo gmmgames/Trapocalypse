@@ -1479,3 +1479,4 @@ body.in-room #settings-button { top: 12px; left: 12px; bottom: auto; right: auto
 #request-row { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 8px 0; }
 #map-requests { margin: 8px 0; }
 .map-request { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 4px 0; font-size: 14px; }
+#editor-bar select.active { background: #ffd23c; color: #0b0b14; font-weight: 700; }

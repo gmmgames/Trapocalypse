@@ -15,6 +15,28 @@ const Editor = {
   drawing: false,
   lastTile: null,
   hover: null,          // the tile under the pointer, for the highlight
+  rot: 0,               // quarter turns for the next piece (Q / R or the Turn button)
+  // Extra pieces in the dropdown. [kind, name, tiles wide, can turn]
+  PIECES: {
+    "Traps": [["longspike", "Long Spikes", 3, true], ["crumble", "Crumbler", 1], ["glue", "Gum", 1], ["ice", "Ice", 1], ["bumper", "Bumper", 1], ["spring", "Spring", 1, true], ["firework", "Firework Launcher", 1, true]],
+    "Blocks": [["plank", "Plank", 3, true], ["bigblock", "Big Block", 2], ["mirror", "Mirror", 1], ["belt", "Conveyor Belt", 3, true], ["fan", "Fan", 1, true], ["generator", "Generator", 1]],
+    "Weapons and abilities": [["portal", "Teleport Ball", 1], ["bat", "Baseball Bat", 1], ["buckler", "Shield", 1], ["heart", "Revive Heart", 1], ["boots", "Rocket Boots", 1], ["feather", "Feather", 1], ["speedshoes", "Speed Shoes", 1]],
+  },
+  piece(kind) { return Object.values(this.PIECES).flat().find((p) => p[0] === kind); },
+  // The footprint of the current tool, in tiles.
+  toolSize() {
+    if (this.tool === "mover") return { w: 2, h: 1 };
+    if (this.tool === "flag") return { w: 1, h: 2 };
+    const p = this.piece(this.tool);
+    if (!p) return { w: 1, h: 1 };
+    if (p[0] === "bigblock") return { w: 2, h: 2 };
+    const upright = p[0] !== "belt" && this.rot % 2 === 1;   // a belt always lies flat
+    return upright ? { w: 1, h: p[2] } : { w: p[2], h: 1 };
+  },
+  turn() {
+    this.rot = (this.rot + 1) % 4;
+    this.note(`Facing ${["up (or flat)", "right", "down", "left"][this.rot]}. Applies to spikes, spring, fan, launcher, plank and belt.`);
+  },
   STORAGE_KEY: "trapocalypse.courses",
   SIZES: { small: { cols: 32, rows: 18 }, big: { cols: 48, rows: 27 }, huge: { cols: 64, rows: 36 } },
   MAX_TILES: 2000,
@@ -41,6 +63,8 @@ const Editor = {
     document.getElementById("editor").classList.remove("hidden");
     document.getElementById("editor-stop").classList.add("hidden");
     this.fillThemes();
+    this.fillPieces();
+    this.clearItems();
     this.syncForm();
     this.refreshList();
     this.apply();
@@ -78,14 +102,17 @@ const Editor = {
     const L = this.level;
     if (col < 0 || row < 0 || col >= L.cols || row >= L.rows) return;
     const x = col * TILE, y = row * TILE;
-    const box = { x, y, w: TILE, h: TILE };
+    const size = tool === "erase" || tool === "flag" || tool === "start" ? { w: 1, h: 1 } : this.toolSize();
+    if (col + size.w > L.cols || row + size.h > L.rows) return;
+    const box = { x, y, w: size.w * TILE, h: size.h * TILE };
     const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     // Carve the tile out of any block it sits in (blocks are stored as 1-tile pieces, except the starting floor).
     L.solids = L.solids.flatMap((s) => (overlaps(s, box) ? this.splitOut(s, box) : [s]));
     L.hazards = L.hazards.filter((h) => !overlaps(h, box));
     L.movers = L.movers.filter((m) => !overlaps({ x: m.x, y: m.y, w: m.w + m.dx, h: m.h }, box));
     if (tool === "block") L.solids.push(box);
-    else if (tool === "spike") L.hazards.push(box);
+    else if (tool === "spike") L.hazards.push(this.rot ? { ...box, rot: this.rot } : box);
+    else if (this.piece(tool)) L.hazards.push({ ...box, kind: tool, rot: this.piece(tool)[3] ? this.rot : 0 });
     else if (tool === "mover") L.movers.push({ x, y, w: TILE * 2, h: TILE, dx: 90, dy: 0, period: 3 });
     else if (tool === "start") L.start = { x: x + 4, y: y + TILE - 26 };
     else if (tool === "flag") L.flag = { x, y: Math.max(0, y - TILE), w: TILE, h: TILE * 2 };
@@ -97,7 +124,7 @@ const Editor = {
   splitOut(rect, hole) {
     const pieces = [];
     for (let x = rect.x; x < rect.x + rect.w; x += TILE) for (let y = rect.y; y < rect.y + rect.h; y += TILE) {
-      if (x === hole.x && y === hole.y) continue;
+      if (x >= hole.x && x < hole.x + hole.w && y >= hole.y && y < hole.y + hole.h) continue;
       pieces.push({ x, y, w: TILE, h: TILE });
     }
     return pieces;
@@ -110,7 +137,20 @@ const Editor = {
     if (select.children.length) return;
     select.replaceChildren(...Object.keys(THEMES).map((name) => { const o = document.createElement("option"); o.value = name; o.textContent = name; return o; }));
   },
+  fillPieces() {
+    const select = document.getElementById("editor-piece");
+    if (select.children.length) return;
+    const option = (value, text) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o; };
+    select.replaceChildren(option("", "More items…"), ...Object.entries(this.PIECES).map(([title, list]) => {
+      const group = document.createElement("optgroup"); group.label = title;
+      group.append(...list.map((p) => option(p[0], p[1])));
+      return group;
+    }));
+  },
   syncForm() {
+    const select = document.getElementById("editor-piece");
+    select.value = this.piece(this.tool) ? this.tool : "";
+    select.classList.toggle("active", Boolean(this.piece(this.tool)));
     document.getElementById("editor-name").value = this.level.name;
     document.getElementById("editor-theme").value = this.level.theme;
     document.getElementById("editor-size").value = this.sizeKey();
@@ -182,7 +222,7 @@ const Editor = {
           const rect = (r) => ({ x: Number(r.x), y: Number(r.y), w: Number(r.w), h: Number(r.h) });
           course = {
             name: String(raw.name).slice(0, 24), theme: String(raw.theme), cols: Number(raw.cols), rows: Number(raw.rows),
-            solids: raw.solids.map(rect), hazards: raw.hazards.map(rect),
+            solids: raw.solids.map(rect), hazards: raw.hazards.map((h) => ({ ...rect(h), ...(this.piece(h.kind) ? { kind: h.kind } : {}), ...([1, 2, 3].includes(h.rot) ? { rot: h.rot } : {}) })),
             movers: raw.movers.map((m) => ({ ...rect(m), dx: Number(m.dx), dy: Number(m.dy), period: Number(m.period) })),
             start: { x: Number(raw.start.x), y: Number(raw.start.y) }, flag: rect(raw.flag),
           };
@@ -229,9 +269,36 @@ const Editor = {
     document.getElementById("editor").classList.add("hidden");
     document.getElementById("editor-stop").classList.remove("hidden");
     Game.mode = "solo"; Game.phase = "run"; Game.complete = false; Game._resetTimer = 0;
+    this.resetTest();
+    Game.say("Test run! Reach the flag.", 2.5);
+  },
+  clearItems() {
+    Object.assign(Game, { portal: 0, bat: false, buckler: 0, revive: 0, boots: 0, feather: false, speedshoes: false, event: null });
+  },
+  resetTest() {
+    this.clearItems();
+    this._needsReset = false;
+    Game._runStartedAt = performance.now();
     Level.applyCustom(this.level);
     Player.spawn();
-    Game.say("Test run! Reach the flag.", 2.5);
+  },
+  // Called every frame of a test run: launchers fire, and pickups can be collected (there is no server here).
+  testTick() {
+    if (!Player.alive || Player.finished) { this._needsReset = true; return; }
+    if (this._needsReset) { this.resetTest(); return; }
+    Fireworks.update();
+    for (const orb of Level.hazards) {
+      if (!PICKUPS.includes(orb.kind) || orb.taken || !Physics.overlaps(Player, orb)) continue;
+      orb.taken = true;
+      if (orb.kind === "heart") Game.revive += 1;
+      else if (orb.kind === "buckler") Game.buckler += BUCKLER_HEALTH;
+      else if (orb.kind === "boots") Game.boots += 1;
+      else if (orb.kind === "bat") Game.bat = true;
+      else if (orb.kind === "feather") Game.feather = true;
+      else if (orb.kind === "speedshoes") Game.speedshoes = true;
+      Sfx.pickup();
+      Game.say(orb.kind === "portal" ? "Teleport Ball: throwing only works in a match." : `Picked up: ${this.piece(orb.kind)[1]}`, 2);
+    }
   },
   stopTest() { this.show(); },
 
@@ -243,7 +310,7 @@ const Editor = {
     ctx.save();
     ctx.strokeStyle = this.tool === "erase" ? "#ff5a3c" : "#ffd23c";
     ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
-    const w = this.tool === "mover" ? TILE * 2 : TILE, h = this.tool === "flag" ? TILE * 2 : TILE, y = this.tool === "flag" ? (row - 1) * TILE : row * TILE;
+    const size = this.toolSize(), w = size.w * TILE, h = size.h * TILE, y = this.tool === "flag" ? (row - 1) * TILE : row * TILE;
     ctx.strokeRect(col * TILE + 1, y + 1, w - 2, h - 2);
     ctx.restore();
   },
@@ -270,5 +337,13 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("editor-name").addEventListener("input", (event) => Editor.setName(event.target.value));
   document.getElementById("editor-theme").addEventListener("change", (event) => Editor.setTheme(event.target.value));
   document.getElementById("editor-size").addEventListener("change", (event) => Editor.setSize(event.target.value));
+  document.getElementById("editor-piece").addEventListener("change", (event) => { if (event.target.value) Editor.setTool(event.target.value); event.target.blur(); });
+  document.getElementById("editor-turn").addEventListener("click", () => Editor.turn());
+  window.addEventListener("keydown", (event) => {
+    if (Editor.open && !Editor.testing && /^[qr]$/i.test(event.key) && !event.target.matches("input, textarea, select")) {
+      Editor.rot = (Editor.rot + (event.key.toLowerCase() === "q" ? 2 : 0)) % 4;   // Q turns back, R turns on
+      Editor.turn();
+    }
+  });
   document.querySelectorAll("#editor-tools .tool").forEach((button) => button.addEventListener("click", () => Editor.setTool(button.dataset.tool)));
 });
