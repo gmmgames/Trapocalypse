@@ -33,8 +33,8 @@ const Editor = {
     const upright = p[0] !== "belt" && this.rot % 2 === 1;   // a belt always lies flat
     return upright ? { w: 1, h: p[2] } : { w: p[2], h: 1 };
   },
-  turn() {
-    this.rot = (this.rot + 1) % 4;
+  turn(step) {   // -1 = left (Q), 1 = right (R), as in a round
+    this.rot = (this.rot + step + 4) % 4;
     this.note(`Facing ${["up (or flat)", "right", "down", "left"][this.rot]}. Applies to spikes, spring, fan, launcher, plank and belt.`);
   },
   STORAGE_KEY: "trapocalypse.courses",
@@ -338,11 +338,11 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("editor-theme").addEventListener("change", (event) => Editor.setTheme(event.target.value));
   document.getElementById("editor-size").addEventListener("change", (event) => Editor.setSize(event.target.value));
   document.getElementById("editor-piece").addEventListener("change", (event) => { if (event.target.value) Editor.setTool(event.target.value); event.target.blur(); });
-  document.getElementById("editor-turn").addEventListener("click", () => Editor.turn());
+  document.getElementById("editor-left").addEventListener("click", () => Editor.turn(-1));
+  document.getElementById("editor-right").addEventListener("click", () => Editor.turn(1));
   window.addEventListener("keydown", (event) => {
     if (Editor.open && !Editor.testing && /^[qr]$/i.test(event.key) && !event.target.matches("input, textarea, select")) {
-      Editor.rot = (Editor.rot + (event.key.toLowerCase() === "q" ? 2 : 0)) % 4;   // Q turns back, R turns on
-      Editor.turn();
+      Editor.turn(event.key.toLowerCase() === "q" ? -1 : 1);
     }
   });
   document.querySelectorAll("#editor-tools .tool").forEach((button) => button.addEventListener("click", () => Editor.setTool(button.dataset.tool)));
